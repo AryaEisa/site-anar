@@ -16,8 +16,6 @@ export interface Unit {
   kind: 'dish' | 'menu' | 'package'
   name: string
   description?: string
-  /** Kronor per portion (paket: per gäst). */
-  price: number
   role: Role
   allergens?: string[]
   dietary?: string[]
@@ -103,7 +101,6 @@ export function buildUnits(
       kind: 'package',
       name: p.name,
       description: p.description,
-      price: p.pricePerGuest,
       role: 'package',
       minGuests: p.minGuests,
       includes: p.dishIds.map((id) => dishName.get(id)).filter((n): n is string => Boolean(n)),
@@ -118,7 +115,6 @@ export function buildUnits(
         kind: 'dish',
         name: d.name,
         description: d.description,
-        price: d.pricePerPortion,
         role: match ? roleOf(match) : 'other',
         allergens: d.allergens,
         dietary: d.dietary,
@@ -132,7 +128,6 @@ export function buildUnits(
         kind: 'menu',
         name: i.name,
         description: i.description,
-        price: i.price,
         role: roleOf(i),
         allergens: i.allergens,
         photo: photoOf(i),
@@ -210,20 +205,6 @@ export function selectionFields(
     ...(dishes.length ? { dishes } : {}),
     ...(items.length ? { items } : {}),
   }
-}
-
-/** Offertens rader delade i mat och dryck (öre), för den ungefärliga kalkylen. */
-export function breakdown(units: readonly Unit[], lines: readonly cateringApi.Line[]): { foodOre: number; drinkOre: number } {
-  const roleOf = new Map(units.map((u) => [u.id, u.role]))
-  let foodOre = 0
-  let drinkOre = 0
-  for (const l of lines) {
-    const id = l.packageId ? `p:${l.packageId}` : l.dishId ? `d:${l.dishId}` : l.menuItemId ? `m:${l.menuItemId}` : ''
-    const amount = l.unitPrice * l.quantity
-    if (roleOf.get(id) === 'drink') drinkOre += amount
-    else foodOre += amount
-  }
-  return { foodOre, drinkOre }
 }
 
 /**

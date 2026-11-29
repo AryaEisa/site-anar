@@ -5,7 +5,7 @@ import type { Choice, Role, Unit } from './selection'
 import { INITIAL_FORM, detailsDone, validate, whenWhereDone } from './form'
 import type { FormState } from './form'
 
-const unit = (id: string, role: Role): Unit => ({ id, kind: 'dish', name: id, price: 100, role })
+const unit = (id: string, role: Role): Unit => ({ id, kind: 'dish', name: id, role })
 const units: Unit[] = [unit('s1', 'starter'), unit('s2', 'starter'), unit('m1', 'main'), unit('d1', 'drink'), unit('o1', 'other')]
 const choice = (over: Partial<Choice> = {}): Choice => ({ ...EMPTY_CHOICE, ...over })
 

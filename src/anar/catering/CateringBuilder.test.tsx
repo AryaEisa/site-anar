@@ -188,14 +188,17 @@ describe('Catering: tick what you want', () => {
     expect(lastQuote()!.guests).toBe(30)
   })
 
-  it('shows an approximate price, split in food and drink, and never the quantity per dish', async () => {
+  it('shows an approximate total with exkl. moms and moms, never a price or quantity per dish', async () => {
     const { user } = await openWith30Guests()
     await tick(user, 'Burrata', 'Toast Skagen', 'Grillad lax', 'Kladdkaka', 'Äppelmust', 'Lättöl')
 
     const cart = screen.getByRole('complementary', { name: 'Kalkyl' })
     await waitFor(() => expect(flat(cart.textContent)).toContain('ca 17 500 kr'), { timeout: 3000 })
-    // mat 14 400 kr och dryck 2 700 kr avrundade till 100 kr, leverans 395 kr exakt
-    expect(rowsOf(cart)).toEqual(['Mat ca 14 400 kr', 'Dryck ca 2 700 kr', 'Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 17 500 kr'])
+    // bara summor (avrundade till 100 kr), leverans 395 kr exakt, inget pris per rätt
+    expect(rowsOf(cart)).toEqual(['Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 17 500 kr'])
+    expect(flat(cart.textContent)).toContain('Exkl. moms: ca 15 600 kr')
+    expect(flat(cart.textContent)).toContain('Moms 12 %: ca 1 900 kr')
+    expect(flat(cart.textContent)).not.toMatch(/Mat ca|Dryck ca/)
     expect(flat(cart.textContent)).not.toMatch(/\d+ × /)
     expect(flat(cart.textContent)).not.toContain('Burrata')
   })

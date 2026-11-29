@@ -15,7 +15,6 @@ import type { Choice, DrinkMode, Role, Unit } from './selection'
  */
 
 // "per portion" i klartext: "/port" blev obegripligt i översättningen.
-const priceText = (u: Unit) => `${cateringApi.kronor(Math.round(u.price * 100))} per ${u.kind === 'package' ? 'gäst' : 'portion'}`
 
 function Tags({ allergens, dietary }: { allergens?: string[]; dietary?: string[] }) {
   if (!allergens?.length && !dietary?.length) return null
@@ -135,9 +134,6 @@ export default function MenuPicker({
                 <span className="cb-text">
                   <span className="cb-head">
                     <strong id={`${base}-n`} translate="no">{u.name}</strong>
-                    <span className="dish-price" id={`${base}-p`}>
-                      {priceText(u)}
-                    </span>
                   </span>
                   {u.description && <span className="dish-desc">{u.description}</span>}
                   {u.includes && u.includes.length > 0 && <span className="dish-desc" translate="no">{u.includes.join(' · ')}</span>}
@@ -162,7 +158,7 @@ export default function MenuPicker({
             return (
               <li className={`cb-row${picked ? ' is-picked' : ''}`} key={u.id}>
                 <label className="cb-pick booking-check">
-                  <input type="checkbox" checked={picked} onChange={() => toggle(u.id)} aria-labelledby={`${base}-n`} aria-describedby={`${base}-p`} />
+                  <input type="checkbox" checked={picked} onChange={() => toggle(u.id)} aria-labelledby={`${base}-n`} />
                   {text}
                 </label>
                 {role === 'drink' && picked && choice.drinkMode === 'custom' && (

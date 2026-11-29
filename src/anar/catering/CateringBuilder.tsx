@@ -25,7 +25,7 @@ import type { FormState } from './form'
 import { DELAYS, QUICK_DELAY, dishesDone, guestsDone, partsDone } from './guidedFlow'
 import type { StepId, TargetId } from './guidedFlow'
 import { useGuidedScroll } from './useGuidedScroll'
-import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, breakdown, buildUnits, hasAutoQuantities, quantities, selectionFields } from './selection'
+import { ESTIMATE_NOTE, EMPTY_CHOICE, approxOre, buildUnits, hasAutoQuantities, quantities, selectionFields } from './selection'
 import type { Choice, Unit } from './selection'
 import '../styles/catering-builder.css'
 
@@ -196,7 +196,6 @@ export default function CateringBuilder() {
   const latest = cateringApi.firstDate(365)
   const ready = selected > 0 && guests >= minGuests
   const nextTier = cateringApi.nextTier(tiers, guests)
-  const split = quote ? breakdown(units, quote.lines) : null
 
   // Sidan går vidare av sig själv när ett steg är klart: antal gäster, delar av menyn, rätter, När och var, Dina uppgifter
   // och sist Kalkylen med Skicka (useGuidedScroll.ts). Hooken ligger före de tidiga returerna nedan.
@@ -520,16 +519,11 @@ export default function CateringBuilder() {
             <span>Kalkyl</span>
             {guests > 0 && <span>{` · ${guests} gäster`}</span>}
           </h2>
-          {quote && split ? (
+          {quote ? (
             <>
               <ul className={`cart-list${quoting ? ' is-stale' : ''}`}>
-                {split.foodOre > 0 && <SumRow label="Mat" value={`ca ${kr(approxOre(split.foodOre))}`} />}
-                {split.drinkOre > 0 && <SumRow label="Dryck" value={`ca ${kr(approxOre(split.drinkOre))}`} />}
-                {quote.discount > 0 && (
-                  <SumRow
-                    label={['Rabatt', quote.tierName, `(-${quote.discountPercent} %)`].filter(Boolean).join(' ')}
-                    value={`ca -${kr(approxOre(quote.discount))}`}
-                  />
+                {quote.discountPercent > 0 && (
+                  <SumRow label={['Rabatt', quote.tierName].filter(Boolean).join(' ')} value={`-${quote.discountPercent} %`} />
                 )}
                 {delivery && (
                   <SumRow
@@ -544,7 +538,10 @@ export default function CateringBuilder() {
                 <span>ca {kr(approxOre(quote.total))}</span>
               </div>
               <p className="cart-note">
-                {`Varav moms${quote.vatRate ? ` ${quote.vatRate} %` : ''}: ca ${kr(approxOre(quote.vat))}`}
+                {`Exkl. moms: ca ${kr(approxOre(quote.totalExVat ?? quote.total - quote.vat))}`}
+              </p>
+              <p className="cart-note">
+                {`Moms${quote.vatRate ? ` ${quote.vatRate} %` : ''}: ca ${kr(approxOre(quote.vat))}`}
               </p>
             </>
           ) : (
