@@ -23,7 +23,6 @@
   border-radius: var(--r-lg);
   text-align: start;
   line-height: 1.25;
-  cursor: pointer;
 }
 
 .plan-mode-title {

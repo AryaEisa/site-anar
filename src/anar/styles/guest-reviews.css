@@ -32,7 +32,6 @@
   overflow: visible;
   perspective: 1000px;
   transform-style: preserve-3d;
-  cursor: pointer;
 }
 
 .guest-reviews-stack > .guest-reviews-card {

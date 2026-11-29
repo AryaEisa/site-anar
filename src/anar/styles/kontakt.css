@@ -100,7 +100,7 @@
 }
 
 .kontakt-form-textarea {
-  resize: vertical;
+  resize: none;
   min-height: 7rem;
   line-height: 1.45;
 }
@@ -150,7 +150,6 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #1a0a0a;
-  cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 4px;
   background: linear-gradient(145deg, #e8d4b8 0%, #c9a66b 45%, #a67c32 100%);
