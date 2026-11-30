@@ -122,8 +122,10 @@ describe('Header fit', () => {
     }
     expect(burger()).toHaveAttribute('aria-hidden', 'true')
     expect(burger()).toHaveAttribute('inert')
-    expect(within(header()).getByRole('link', { name: 'Drinkmeny' })).toBeInTheDocument()
+    expect(within(header()).getByRole('link', { name: 'Catering' })).toBeInTheDocument()
     expect(within(header()).getByRole('button', { name: 'Öppettider' })).toBeInTheDocument()
+    // inte i navet (ägaren 2026-11-30): Drinkmeny finns under Meny
+    expect(within(header()).queryByRole('link', { name: 'Drinkmeny', hidden: true })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Öppna meny' })).not.toBeInTheDocument()
   })
 
@@ -163,7 +165,8 @@ describe('Header fit', () => {
     renderHeader()
     const rowLinks = [...leftNav().querySelectorAll('a'), ...rightNav().querySelectorAll('a')].map((a) => a.textContent)
     const panel = within(drawer())
-    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(rowLinks)
+    // först det man gör (här bara Beställ hem: planen i testet har varken bokning eller avhämtning), sedan raden
+    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Beställ hem', ...rowLinks])
     expect(panel.getByRole('button', { name: 'Öppettider', hidden: true })).toBeInTheDocument()
   })
 

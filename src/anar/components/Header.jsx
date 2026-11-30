@@ -8,28 +8,39 @@ import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
 import useHideOnScroll from '../hooks/useHideOnScroll';
 import { useHeaderFit } from './headerFit';
+import { splitNav } from './headerNav';
 
-const BASE_LEFT_NAV = [
+// Drinkmeny ligger inte i navet (ägaren 2026-11-30: drinkarna finns redan under Meny); sidan finns kvar på /drinkmeny.
+// Kö ligger inte heller i navet (ägaren 2026-11-30); sidan /ko finns kvar i App.tsx.
+const BASE_NAV = [
   { key: 'nav.meny', to: '/meny' },
-  { key: 'nav.drinkmeny', to: '/drinkmeny' },
   { key: 'nav.dagensLunch', to: '/dagens-lunch' },
   { key: 'nav.catering', to: '/catering' },
 ];
 
 // Vår historia och Kontakt ligger i sidfoten (Footer.jsx).
-const RIGHT_NAV = [{ key: 'nav.parkering', to: '/parkering' }];
+const LAST_NAV = [{ key: 'nav.parkering', to: '/parkering' }];
 
 export default function Header() {
   const { t } = useLanguage();
   const { config, location } = useSite();
   const { features } = config.tenant;
+  // Boka bord, Beställ avhämtning och Beställ hem i menyn på telefon och surfplatta (som knapparna i OrderBar.jsx,
+  // samma villkor): Boka bord och Beställ avhämtning bara när planen har dem, Beställ hem alltid.
+  const ACTIONS = [
+    ...(features.reservations ? [{ key: 'orderBar.book', to: '/' }] : []),
+    ...(features.ordering && location.ordering?.pickup ? [{ key: 'orderBar.pickup', to: '/bestall' }] : []),
+    { key: 'orderBar.orderHome', to: '/bestall-hem' },
+  ];
   // Funktioner från planen: visas bara när restaurangen har dem.
-  const LEFT_NAV = [
-    ...BASE_LEFT_NAV,
+  const NAV = [
+    ...BASE_NAV,
     ...(features.giftCards ? [{ key: 'nav.presentkort', to: '/presentkort' }] : []),
     ...(features.events ? [{ key: 'nav.evenemang', to: '/evenemang' }] : []),
-    ...(features.waitlist && location.waitlist?.publicJoin ? [{ key: 'nav.ko', to: '/ko' }] : []),
+    ...LAST_NAV,
   ];
+  // Jämnt fördelade kring loggan (headerNav.ts): den bredare kolumnen avgör när raden får plats.
+  const { left: LEFT_NAV, right: RIGHT_NAV } = splitNav(NAV);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
   const menuBtnRef = useRef(null);
@@ -233,6 +244,16 @@ export default function Header() {
           </svg>
         </button>
         <nav aria-label={t('a11y.mobileNav')}>
+          {/* Först det man gör (boka, beställa), en tunn linje, sedan sidorna. */}
+          <ul className="mobile-drawer-list mobile-drawer-list--actions">
+            {ACTIONS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} onClick={closeMenu}>
+                  {t(item.key)}
+                </Link>
+              </li>
+            ))}
+          </ul>
           <ul className="mobile-drawer-list">
             {LEFT_NAV.map((item) => (
               <li key={item.to}>

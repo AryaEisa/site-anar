@@ -1,24 +1,19 @@
 import { useId, useState } from 'react';
 import { useLocationInfo, useSite } from '@bookingsystemadvancedorg/site-kit';
-import { dinnerRows, hasHours, lunchRows, restaurantRows } from '../data/openingHours';
+import { restaurantRows } from '../data/openingHours';
 import { useLanguage } from '../i18n/LanguageContext';
 
 /**
- * Allt kommer från platsen i Booqy: veckotiderna (restaurangen, avhämtningen, och
- * lunch och middag som samma pass delade vid 16:00, se data/openingHours.js) och
- * de avvikande dagarna.
+ * Bara det som finns i Booqy: platsens veckotider som restaurangen har skrivit in
+ * dem (data/openingHours.js) och de avvikande dagarna (stängt, andra tider, ingen
+ * onlinebokning, de närmaste 60 dagarna). Inga egna tider: Booqy har inga separata
+ * lunch-, middags- eller avhämtningstider.
  */
 function useHoursSections() {
   const { location } = useSite();
   const { specialDays } = useLocationInfo();
-  const restaurant = restaurantRows(location.businessHours);
-  const lunch = lunchRows(location.businessHours);
-  const dinner = dinnerRows(location.businessHours);
   return [
-    { id: 'restaurant', rows: restaurant },
-    ...(location.ordering?.pickup ? [{ id: 'avhamtning', rows: restaurant }] : []),
-    ...(hasHours(lunch) ? [{ id: 'lunch', rows: lunch }] : []),
-    ...(hasHours(dinner) ? [{ id: 'middag', rows: dinner }] : []),
+    { id: 'restaurant', rows: restaurantRows(location.businessHours) },
     ...(specialDays.length
       ? [{ id: 'special', rows: specialDays.map((d) => ({ dayKey: d.date, label: d.label, hours: d.text })) }]
       : []),

@@ -44,7 +44,6 @@ export const STRINGS = {
   'nav.kontakt': 'Kontakt',
   'nav.presentkort': 'Presentkort',
   'nav.evenemang': 'Evenemang',
-  'nav.ko': 'Kö',
 
   'a11y.navLeft': 'Huvudmeny vänster',
   'a11y.navRight': 'Huvudmeny höger',
@@ -61,9 +60,6 @@ export const STRINGS = {
   'hours.title': 'Öppettider',
   'hours.closed': 'Stängt',
   'hours.sections.restaurant': 'ANAR Restaurang & Bar',
-  'hours.sections.avhamtning': 'Avhämtning',
-  'hours.sections.lunch': 'Lunch',
-  'hours.sections.middag': 'Middag',
 
   'days.saturday': 'lördag',
   'days.sunday': 'söndag',

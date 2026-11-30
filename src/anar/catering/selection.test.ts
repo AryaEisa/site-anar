@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MenuCategoryEntry, PublicMenuItem, cateringApi } from '@bookingsystemadvancedorg/site-kit'
-import { EMPTY_CHOICE, ESTIMATE_NOTE, GROUPS, approxOre, buildUnits, hasAutoQuantities, quantities, roleOfCategory, selectionFields } from './selection'
+import { EMPTY_CHOICE, ESTIMATE_NOTE, EXTRA_PORTIONS, GROUPS, approxOre, buildUnits, hasAutoQuantities, quantities, roleOfCategory, selectionFields } from './selection'
 import type { Choice } from './selection'
 
 const category = (categoryId: string, name: string): MenuCategoryEntry => ({ categoryId, name })
@@ -109,19 +109,44 @@ describe('quantities', () => {
   const units = buildUnits(cateringMenu, regular)
   const id = (name: string) => units.find((u) => u.name === name)!.id
 
-  it('gives each guest one portion per course: guests are split evenly over what is picked in the group', () => {
-    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen'), id('Grillad lax'), id('Kladdkaka')]), 30)
+  it('adds five portions to each pick when the guests are split over several: 20 guests and two starters give 15 + 15, not 10 + 10', () => {
+    expect(EXTRA_PORTIONS).toBe(5)
+    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen')]), 20)
     expect([q.get(id('Burrata')), q.get(id('Toast Skagen'))]).toEqual([15, 15])
+  })
+
+  it('a single pick in a group is not split and gets no extra: one portion per guest', () => {
+    const q = quantities(units, choose([id('Burrata'), id('Grillad lax'), id('Kladdkaka')]), 30)
+    expect(q.get(id('Burrata'))).toBe(30)
     expect(q.get(id('Grillad lax'))).toBe(30)
     expect(q.get(id('Kladdkaka'))).toBe(30)
   })
 
-  it('never loses a guest to rounding: the rest goes to the first dishes', () => {
-    const picks = choose([id('Burrata'), id('Toast Skagen')])
-    const q = quantities(units, picks, 31)
-    const total = [...q.values()].reduce((a, b) => a + b, 0)
-    expect(total).toBe(31)
-    expect(Math.abs(q.get(id('Burrata'))! - q.get(id('Toast Skagen'))!)).toBeLessThanOrEqual(1)
+  it('splits the guests over the picks, then adds the extra to each: 30 guests and two starters give 20 + 20', () => {
+    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen'), id('Grillad lax'), id('Kladdkaka')]), 30)
+    expect([q.get(id('Burrata')), q.get(id('Toast Skagen'))]).toEqual([20, 20])
+    expect(q.get(id('Grillad lax'))).toBe(30)
+  })
+
+  it('gives the first dishes the rest of the split, and the extra on top of that', () => {
+    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen')]), 31)
+    expect([q.get(id('Burrata')), q.get(id('Toast Skagen'))]).toEqual([21, 20])
+  })
+
+  it('works per group: two starters share the guests, the single main and dessert each get every guest', () => {
+    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen'), id('Grillad lax'), id('Kladdkaka')]), 20)
+    expect([q.get(id('Burrata')), q.get(id('Toast Skagen'))]).toEqual([15, 15])
+    expect(q.get(id('Grillad lax'))).toBe(20)
+    expect(q.get(id('Kladdkaka'))).toBe(20)
+  })
+
+  it('never gives a dish more portions than there are guests', () => {
+    const q = quantities(units, choose([id('Burrata'), id('Toast Skagen')]), 6)
+    expect([q.get(id('Burrata')), q.get(id('Toast Skagen'))]).toEqual([6, 6])
+    for (const guests of [1, 2, 5, 9, 10]) {
+      const small = quantities(units, choose([id('Burrata'), id('Toast Skagen')]), guests)
+      for (const v of small.values()) expect(v).toBeLessThanOrEqual(guests)
+    }
   })
 
   it('gives each pick at least one portion when there are more picks than guests', () => {
@@ -175,10 +200,11 @@ describe('quantities', () => {
     expect(q.get(id('Äppelmust'))).toBe(5000)
   })
 
-  it('splits guests over picked packages like over dishes', () => {
+  it('splits guests over picked packages like over dishes, with the same extra', () => {
     const withPackages = buildUnits({ ...cateringMenu, packages: [{ packageId: 'p1', name: 'A', dishIds: [] }, { packageId: 'p2', name: 'B', dishIds: [] }] }, regular)
     const q = quantities(withPackages, choose(['p:p1', 'p:p2']), 40)
-    expect([q.get('p:p1'), q.get('p:p2')]).toEqual([20, 20])
+    expect([q.get('p:p1'), q.get('p:p2')]).toEqual([25, 25])
+    expect(quantities(withPackages, choose(['p:p1']), 40).get('p:p1')).toBe(40)
   })
 })
 

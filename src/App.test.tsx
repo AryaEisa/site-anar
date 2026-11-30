@@ -71,6 +71,39 @@ describe('App on SiteProvider', () => {
     }
   })
 
+  it('has Boka bord, Beställ avhämtning and Beställ hem first in the menu, on every page, with the same conditions as the order bar', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const cfg = siteConfig({ features: { reservations: true, ordering: true } })
+    cfg.locations[0] = { ...cfg.locations[0], ordering: { pickup: true, prepMinutes: 20 } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(cfg) : json({ items: [] }))))
+    const actions = () => {
+      const drawer = document.getElementById('mobile-drawer') as HTMLElement
+      const list = drawer.querySelector('.mobile-drawer-list--actions') as HTMLElement
+      return within(list).getAllByRole('link', { hidden: true }).map((l) => [l.textContent, l.getAttribute('href')])
+    }
+
+    // också på sidor där knappen i beställningsraden är gömd: menyn visar alla tre
+    for (const path of ['/', '/meny', '/bestall', '/bestall-hem']) {
+      const view = renderSite(path)
+      await screen.findByRole('region', { name: 'Beställ och boka' })
+      expect(actions(), path).toEqual([['Boka bord', '/'], ['Beställ avhämtning', '/bestall'], ['Beställ hem', '/bestall-hem']])
+      // de ligger före sidlänkarna
+      const links = within(document.getElementById('mobile-drawer') as HTMLElement).getAllByRole('link', { hidden: true }).map((l) => l.textContent)
+      expect(links.slice(0, 4), path).toEqual(['Boka bord', 'Beställ avhämtning', 'Beställ hem', 'Meny'])
+      view.unmount()
+    }
+  })
+
+  it('leaves Boka bord and Beställ avhämtning out of the menu when the plan does not have them, Beställ hem stays', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig({ features: { reservations: false, ordering: false } })) : json({ items: [] }))))
+
+    renderSite('/meny')
+    await screen.findAllByRole('link', { name: 'Meny' })
+    const list = (document.getElementById('mobile-drawer') as HTMLElement).querySelector('.mobile-drawer-list--actions') as HTMLElement
+    expect(within(list).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual(['Beställ hem'])
+  })
+
   it('hides booking when the plan has no reservations', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
@@ -98,6 +131,28 @@ describe('App on SiteProvider', () => {
     const header = screen.getByRole('banner', { hidden: true })
     const drawer = document.getElementById('mobile-drawer') as HTMLElement
     for (const name of ['Presentkort', 'Evenemang']) {
+      expect(within(header).getByRole('link', { name, hidden: true })).toBeInTheDocument()
+      expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
+    }
+  })
+
+  it('has no Kö and no Drinkmeny in the header nav, even when the plan has the queue on', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const cfg = siteConfig({ features: { giftCards: true, events: true, waitlist: true } })
+    cfg.locations[0] = { ...cfg.locations[0], waitlist: { publicJoin: true } } as (typeof cfg.locations)[0]
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(cfg) : json({ items: [] }))))
+
+    renderSite()
+
+    await screen.findAllByRole('link', { name: 'Meny' })
+    const header = screen.getByRole('banner', { hidden: true })
+    const drawer = document.getElementById('mobile-drawer') as HTMLElement
+    for (const name of ['Kö', 'Drinkmeny']) {
+      expect(within(header).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+      expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
+    }
+    // det som är kvar finns i både raden och panelen
+    for (const name of ['Meny', 'Dagens lunch', 'Catering', 'Presentkort', 'Evenemang', 'Parkering']) {
       expect(within(header).getByRole('link', { name, hidden: true })).toBeInTheDocument()
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
     }
