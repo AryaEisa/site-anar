@@ -181,13 +181,13 @@ describe('Catering: tick what you want', () => {
     expect(screen.getByRole('tab', { name: 'Efterrätter' })).toHaveFocus()
   })
 
-  it('works out the quantities itself: starters share the guests, 1 per guest for main, dessert and each drink', async () => {
+  it('works out the quantities itself: starters share the guests with five extra each, 1 per guest for a single main, dessert and each drink', async () => {
     const { user } = await openWith30Guests()
     await tick(user, 'Burrata', 'Toast Skagen', 'Grillad lax', 'Kladdkaka', 'Äppelmust', 'Lättöl')
 
     await waitFor(() => expect(lastQuote()?.dishes?.length).toBe(6), { timeout: 3000 })
     const q = Object.fromEntries(lastQuote()!.dishes!.map((d) => [d.dishId, d.quantity]))
-    expect(q).toEqual({ d1: 15, d2: 15, d3: 30, d4: 30, d5: 30, d6: 30 })
+    expect(q).toEqual({ d1: 20, d2: 20, d3: 30, d4: 30, d5: 30, d6: 30 })
     expect(lastQuote()!.guests).toBe(30)
   })
 
@@ -196,11 +196,11 @@ describe('Catering: tick what you want', () => {
     await tick(user, 'Burrata', 'Toast Skagen', 'Grillad lax', 'Kladdkaka', 'Äppelmust', 'Lättöl')
 
     const cart = screen.getByRole('complementary', { name: 'Kalkyl' })
-    await waitFor(() => expect(flat(cart.textContent)).toContain('ca 17 500 kr'), { timeout: 3000 })
+    await waitFor(() => expect(flat(cart.textContent)).toContain('ca 18 900 kr'), { timeout: 3000 })
     // bara summor (avrundade till 100 kr), leverans 395 kr exakt, inget pris per rätt
-    expect(rowsOf(cart)).toEqual(['Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 17 500 kr'])
-    expect(flat(cart.textContent)).toContain('Exkl. moms: ca 15 600 kr')
-    expect(flat(cart.textContent)).toContain('Moms 12 %: ca 1 900 kr')
+    expect(rowsOf(cart)).toEqual(['Leverans (4,2 km) 395 kr', 'Uppskattat pris inkl. moms ca 18 900 kr'])
+    expect(flat(cart.textContent)).toContain('Exkl. moms: ca 16 900 kr')
+    expect(flat(cart.textContent)).toContain('Moms 12 %: ca 2 000 kr')
     expect(flat(cart.textContent)).not.toMatch(/Mat ca|Dryck ca/)
     expect(flat(cart.textContent)).not.toMatch(/\d+ × /)
     expect(flat(cart.textContent)).not.toContain('Burrata')
@@ -429,7 +429,7 @@ describe('Catering: tick what you want', () => {
       guests: 30, fulfilment: 'pickup', equipmentReturn: 'cleaned', customerType: 'private', name: 'Anna Svensson',
       email: 'anna@example.se', phone: '+46701234567', acceptTerms: true, language: 'sv',
     })
-    expect(Object.fromEntries(sent.dishes!.map((d) => [d.dishId, d.quantity]))).toEqual({ d1: 15, d2: 15, d3: 30, d5: 30 })
+    expect(Object.fromEntries(sent.dishes!.map((d) => [d.dishId, d.quantity]))).toEqual({ d1: 20, d2: 20, d3: 30, d5: 30 })
     expect(sent.notes).toBe(`Utan nötter, tack.\n\n${ESTIMATE_NOTE}`)
     expect(sent).not.toHaveProperty('marketingConsent')
     // gästens sida hittar länkens token efter skickandet

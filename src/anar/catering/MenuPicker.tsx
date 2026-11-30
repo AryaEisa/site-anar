@@ -14,8 +14,6 @@ import type { Choice, DrinkMode, Role, Unit } from './selection'
  * antal per dryck. "Övrigt" (det som inte går att räkna ut) har ett eget antal.
  */
 
-// "per portion" i klartext: "/port" blev obegripligt i översättningen.
-
 function Tags({ allergens, dietary }: { allergens?: string[]; dietary?: string[] }) {
   if (!allergens?.length && !dietary?.length) return null
   return (
@@ -118,7 +116,8 @@ export default function MenuPicker({
     const pickedDrinks = role === 'drink' ? items.filter((u) => choice.picked.has(u.id)) : []
     return (
       <>
-        {role === 'package' && <p className="cb-note">Pris per gäst. Gästerna delas jämnt på de paket du väljer.</p>}
+        {/* Inget pris per portion eller gäst på sidan (ägaren 2026-11-30): bara den ungefärliga summan i kalkylen. */}
+        {role === 'package' && <p className="cb-note">Gästerna delas på de paket du väljer, med fem portioner extra av varje när du väljer flera.</p>}
         {role === 'other' && <p className="cb-note">Ange antal portioner för det du vill lägga till.</p>}
         <ul className="cb-list">
           {items.map((u) => {

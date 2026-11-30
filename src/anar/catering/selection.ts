@@ -148,10 +148,21 @@ export const GROUPS: { role: Role; title: string }[] = [
 ]
 
 /**
+ * Så många portioner extra får varje val när gästerna delas på flera val i en
+ * grupp (ägaren 2026-11-30): 20 gäster och två förrätter blir 15 + 15 i stället
+ * för 10 + 10, så att det räcker även när gästerna väljer olika. Ett enda val i
+ * gruppen delas inte och får ingen extra: det är en portion per gäst.
+ */
+export const EXTRA_PORTIONS = 5
+
+/**
  * Mängden per vald enhet. Förrätt, varmrätt, efterrätt och paket: en portion
- * per gäst och grupp, så gästerna delas jämnt på det som valts i gruppen (blir
- * det rest får de första en extra). Drycker: en av varje per gäst, eller
- * gästens egna antal. "Övrigt": gästens egna antal. Enheter utan mängd utelämnas.
+ * per gäst och grupp. Väljs ett enda i gruppen får det alla gäster. Väljs flera
+ * delas gästerna på dem (blir det rest får de första en extra) och varje val får
+ * dessutom EXTRA_PORTIONS, dock aldrig fler än antalet gäster (ingen rätt
+ * behöver fler portioner än det finns gäster). Drycker: en av varje per gäst,
+ * eller gästens egna antal. "Övrigt": gästens egna antal. Enheter utan mängd
+ * utelämnas.
  */
 export function quantities(units: readonly Unit[], choice: Choice, guests: number): Map<string, number> {
   const out = new Map<string, number>()
@@ -165,10 +176,14 @@ export function quantities(units: readonly Unit[], choice: Choice, guests: numbe
     const picked = units.filter((u) => u.role === role && choice.picked.has(u.id))
     const n = picked.length
     if (n === 0) continue
+    if (n === 1) {
+      out.set(picked[0].id, Math.min(MAX_QUANTITY, guests))
+      continue
+    }
     // Fler val än gäster: en portion vardera hellre än att ett valt val försvinner ur kalkylen.
     const base = Math.max(1, Math.floor(guests / n))
-    const extra = guests >= n ? guests % n : 0
-    picked.forEach((u, i) => out.set(u.id, Math.min(MAX_QUANTITY, base + (i < extra ? 1 : 0))))
+    const rest = guests >= n ? guests % n : 0
+    picked.forEach((u, i) => out.set(u.id, Math.min(MAX_QUANTITY, guests, base + (i < rest ? 1 : 0) + EXTRA_PORTIONS)))
   }
   for (const u of wants('drink') ? units.filter((x) => x.role === 'drink' && choice.picked.has(x.id)) : []) {
     const q = choice.drinkMode === 'perGuest' ? guests : (choice.drinkQty[u.id] ?? guests)
@@ -216,7 +231,7 @@ export const approxOre = (ore: number): number =>
 
 /** Följer med förfrågan när mängder räknats ut åt gästen, så att restaurangen inte tror att gästen valt dem. */
 export const ESTIMATE_NOTE =
-  'Antal portioner per rätt är en uppskattning som sajten räknat ut: gästerna är fördelade lika på de valda rätterna i varje grupp.'
+  'Antal portioner per rätt är en uppskattning som sajten räknat ut: gästerna är fördelade på de valda rätterna i varje grupp, med fem portioner extra per rätt när det är flera.'
 
 /** Har någon mängd räknats ut åt gästen (alltså inte bara drycker och eget antal)? */
 export function hasAutoQuantities(units: readonly Unit[], qty: ReadonlyMap<string, number>): boolean {
