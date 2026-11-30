@@ -234,6 +234,13 @@ html.nav-open .offer-tab {
   gap: 0.15rem;
 }
 
+/* Boka bord, Beställ avhämtning och Beställ hem överst i menyn, skilda från sidorna med en tunn linje. */
+.mobile-drawer-list--actions {
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(255, 245, 238, 0.14);
+}
+
 .mobile-drawer-list a {
   display: block;
   font-family: 'Outfit', system-ui, sans-serif;
