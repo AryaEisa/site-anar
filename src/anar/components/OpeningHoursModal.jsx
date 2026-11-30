@@ -62,11 +62,8 @@ export default function OpeningHoursModal({ open, onClose, desktopTriggerContain
             <span aria-hidden="true">×</span>
           </button>
         </div>
-        <OpeningHoursContent
-          className="opening-hours--header-modal"
-          sectionIds={['restaurant', 'avhamtning', 'lunch', 'middag']}
-          staticSections
-        />
+        {/* Allt från Booqy: veckotiderna och de avvikande dagarna (inga egna listor för lunch, middag eller avhämtning). */}
+        <OpeningHoursContent className="opening-hours--header-modal" staticSections />
       </div>
     </div>,
     document.body
