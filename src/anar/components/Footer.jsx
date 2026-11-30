@@ -7,11 +7,13 @@ const ALLABOLAG_URL =
 
 export const DEVELOPER = 'IT Hjälparna Nordic AB';
 
+// Året räknas när sidan laddas (inte i varje ritning).
+const YEAR = new Date().getFullYear();
+
 /** children: det som ska stå överst i sidfoten (öppettider och länkar på mobil, MobilePreFooterNav). */
 export default function Footer({ children = null }) {
   const { t } = useLanguage();
   const { config } = useSite();
-  const year = new Date().getFullYear();
   // Bolagsnamn och organisationsnummer från Booqy (versaler som i designen).
   const legalName = (config.legal.legalName || config.tenant.name).toUpperCase();
 
@@ -35,7 +37,7 @@ export default function Footer({ children = null }) {
           )}
         </a>
         <p className="site-footer-rights">
-          © {year} <span translate="no">{legalName}</span>.{' '}
+          © {YEAR} <span translate="no">{legalName}</span>.{' '}
           <span>{t('footer.rights')}</span>
         </p>
         <div className="site-footer-credit-block">
