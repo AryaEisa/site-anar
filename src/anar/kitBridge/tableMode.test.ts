@@ -44,15 +44,19 @@ describe('which table the site picks', () => {
   })
 })
 
-/** Kitets steg 3: ett fieldset med legend, planen, en lista med en knapp per alternativ. */
-function step(options: { id: string; pressed?: boolean }[], disabled = false): HTMLFieldSetElement {
-  const fs = document.createElement('fieldset')
+/**
+ * Kitets steg 3 (site-kit 0.8): en div.booking-step med rubriken (h2) och innehållet i fieldset.booking-step-fields:
+ * planen och en lista med en knapp per alternativ. Medan bordet hålls är fieldsetet avstängt och diven har data-disabled.
+ */
+function step(options: { id: string; pressed?: boolean }[], disabled = false): HTMLElement {
+  const fs = document.createElement('div')
   fs.className = 'booking-step'
-  fs.disabled = disabled
-  fs.innerHTML = `<legend>Välj ert bord</legend><p class="cell-muted">Intro</p><div class="floor-wrap"></div>
+  fs.setAttribute('role', 'group')
+  if (disabled) fs.setAttribute('data-disabled', 'true')
+  fs.innerHTML = `<h2 class="booking-step-title"><span class="step-no">3</span>Välj ert bord</h2><fieldset class="booking-step-fields" role="none"${disabled ? ' disabled' : ''}><p class="cell-muted">Intro</p><div class="floor-wrap"></div>
     <div class="booking-table-list" role="group">${options
       .map((o) => `<button type="button" class="filter-pill" data-option="${o.id}" aria-pressed="${Boolean(o.pressed)}">Bord</button>`)
-      .join('')}</div>`
+      .join('')}</div></fieldset>`
   document.body.appendChild(fs)
   return fs
 }
@@ -75,7 +79,7 @@ describe('the choice in step 3', () => {
     syncTableMode(seats)
 
     expect(fs.querySelectorAll('.plan-mode').length).toBe(1)
-    expect(fs.querySelector('legend')?.nextElementSibling?.classList.contains('plan-mode')).toBe(true)
+    expect(fs.querySelector('.booking-step-fields')?.firstElementChild?.classList.contains('plan-mode')).toBe(true)
     const [auto, self] = [...fs.querySelectorAll<HTMLElement>('.plan-mode-option')]
     expect(auto.textContent).toContain('Automatiskt vald')
     expect(auto.textContent).toContain('Vi väljer ett bord åt er')

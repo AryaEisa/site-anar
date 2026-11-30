@@ -38,7 +38,7 @@
 
 /* "Automatiskt vald": planen, förklaringen och listan göms, kvar blir valet, kitets egna meddelanden och
    "Ditt val" med Bekräfta bord. Byter gästen tillbaka till "Välj bord själv" syns allt igen. */
-.booking-step[data-table-mode='any'] > :not(legend):not(.plan-mode):not(.booking-confirm-tables):not(.notice) {
+.booking-step[data-table-mode='any'] > .booking-step-fields > :not(.plan-mode):not(.booking-confirm-tables):not(.notice) {
   display: none;
 }
 

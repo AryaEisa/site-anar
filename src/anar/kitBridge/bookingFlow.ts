@@ -33,8 +33,9 @@ const form = (): HTMLFormElement | null => document.querySelector<HTMLFormElemen
 
 /** Delen med ett visst nummer i rubriken (1 till 4). */
 function stepNumbered(n: string): HTMLElement | null {
-  for (const step of form()?.querySelectorAll<HTMLElement>(':scope > fieldset.booking-step') ?? []) {
-    if (step.querySelector(':scope > legend .step-no')?.textContent?.trim() === n) return step
+  // site-kit 0.8: varje del är en div.booking-step med rubriken h2.booking-step-title (förut ett fieldset med legend).
+  for (const step of form()?.querySelectorAll<HTMLElement>(':scope > .booking-step') ?? []) {
+    if (step.querySelector(':scope > .booking-step-title .step-no')?.textContent?.trim() === n) return step
   }
   return null
 }

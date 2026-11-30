@@ -42,7 +42,7 @@ per location for all of them.
   the fewest seats that fit, random among equals), and the plan and the list
   are hidden until the guest switches back. The plan stays visible before any
   choice (the shared e2e tests pick a table right after the time). It needs
-  `fieldset.booking-step`, `.booking-table-list` and the `data-option` on its
+  `.booking-step > .booking-step-fields` (site-kit 0.8), `.booking-table-list` and the `data-option` on its
   buttons.
 - `planLens.ts` (+ `plan-lens.css`): a round lens that follows the mouse over the
   2D or 3D plan and shows a 2.2 times larger copy of it. Mouse only. It needs

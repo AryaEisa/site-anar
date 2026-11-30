@@ -122,15 +122,16 @@ export function syncTableMode(
 ): boolean {
   let again = false
   for (const list of root.querySelectorAll(LIST)) {
-    const step = list.closest<HTMLFieldSetElement>('fieldset.booking-step')
-    if (!step) continue
+    // site-kit 0.8: steget är en div.booking-step med rubriken (h2) och innehållet i fieldset.booking-step-fields
+    // (display: contents, som stänger av stegets knappar medan bordet hålls). Valet läggs först i innehållet.
+    const step = list.closest<HTMLElement>('.booking-step')
+    const fields = step?.querySelector<HTMLFieldSetElement>(':scope > .booking-step-fields')
+    if (!step || !fields) continue
 
-    let group = step.querySelector<HTMLElement>(':scope > .plan-mode')
+    let group = fields.querySelector<HTMLElement>(':scope > .plan-mode')
     if (!group) {
       group = buildSwitch()
-      const legend = step.querySelector(':scope > legend')
-      if (legend) legend.after(group)
-      else step.prepend(group)
+      fields.prepend(group)
     }
     for (const button of group.querySelectorAll<HTMLElement>('.plan-mode-option')) {
       const on = button.dataset.tableMode === mode
@@ -142,7 +143,7 @@ export function syncTableMode(
     // Finns inget att välja bland lämnas planen och listan synliga, så kitets egna förklaringar syns.
     const any = mode === 'any' && candidates.length > 0
     setAttr(step, 'data-table-mode', any ? 'any' : 'self')
-    if (!any || step.disabled) continue
+    if (!any || fields.disabled || step.hasAttribute('data-disabled')) continue
     if (list.querySelector('[aria-pressed="true"]')) continue
 
     if (!seatsOf) {
