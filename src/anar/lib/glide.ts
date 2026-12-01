@@ -42,6 +42,11 @@ export interface GlideOptions {
    * elementet ska synas, och inte alls om det redan syns (en varning under planritningen).
    */
   block?: 'start' | 'nearest'
+  /**
+   * Avstånd (px) mellan fönstrets överkant och elementets överkant när rullningen är klar, i stället för OFFSET_PX.
+   * Kategoriraden på Beställ avhämtning (kitBridge/chipRail.ts) lägger rubriken under den klistrade raden.
+   */
+  offset?: number
 }
 
 /**
@@ -50,7 +55,7 @@ export interface GlideOptions {
  */
 export function glideTo(
   el: HTMLElement | null | undefined,
-  { duration = 650, skipIfInView = false, block = 'start' }: GlideOptions = {},
+  { duration = 650, skipIfInView = false, block = 'start', offset = OFFSET_PX }: GlideOptions = {},
 ): Promise<boolean> {
   if (!el || typeof window === 'undefined') return Promise.resolve(false)
   stopActive?.()
@@ -60,7 +65,7 @@ export function glideTo(
   const from = window.scrollY
   const max = Math.max(0, root.scrollHeight - window.innerHeight)
   const rect = el.getBoundingClientRect()
-  let delta = rect.top - OFFSET_PX
+  let delta = rect.top - offset
   if (block === 'nearest') {
     if (rect.top >= OFFSET_PX && rect.bottom <= window.innerHeight - OFFSET_PX) delta = 0
     else if (rect.top < OFFSET_PX) delta = rect.top - OFFSET_PX
