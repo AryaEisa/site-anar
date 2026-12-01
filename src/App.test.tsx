@@ -46,32 +46,62 @@ describe('App on SiteProvider', () => {
 
     expect((await screen.findAllByRole('link', { name: 'Meny' })).length).toBeGreaterThan(0)
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/site-config?slug=testkrogen')
-    expect(screen.getByRole('link', { name: 'Beställ hem' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Beställ mat' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Integritetspolicy' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cookies' })).toBeInTheDocument()
   })
 
-  it('shows the order bar buttons for the other pages only: each page hides its own', async () => {
+  it('has one Beställ mat button instead of two, and on the order pages a choice between Avhämtning and Leverans', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { reservations: true, ordering: true } })
     cfg.locations[0] = { ...cfg.locations[0], ordering: { pickup: true, prepMinutes: 20 } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(cfg) : json({ items: [] }))))
-    const bar = () => within(screen.getByRole('region', { name: 'Beställ och boka' })).getAllByRole('link').map((l) => l.textContent)
+    const bar = () => within(screen.getByRole('region', { name: 'Beställ och boka' })).getAllByRole('link')
 
     for (const [path, expected] of [
-      ['/', ['Beställ avhämtning', 'Beställ hem']],
-      ['/meny', ['Boka bord', 'Beställ avhämtning', 'Beställ hem']],
-      ['/bestall', ['Boka bord', 'Beställ hem']],
-      ['/bestall-hem', ['Boka bord', 'Beställ avhämtning']],
+      ['/', ['Beställ mat']],
+      ['/meny', ['Boka bord', 'Beställ mat']],
+      ['/bestall', ['Boka bord', 'Avhämtning', 'Leverans']],
+      ['/bestall-hem', ['Boka bord', 'Avhämtning', 'Leverans']],
     ] as const) {
       const view = renderSite(path)
       await screen.findByRole('region', { name: 'Beställ och boka' })
-      expect(bar(), path).toEqual(expected)
+      expect(bar().map((l) => l.textContent), path).toEqual(expected)
+      view.unmount()
+    }
+
+    // Beställ mat går till avhämtningen, och på beställningssidorna är den sida man står på vald
+    const menu = renderSite('/meny')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(bar().find((l) => l.textContent === 'Beställ mat')).toHaveAttribute('href', '/bestall')
+    menu.unmount()
+    for (const [path, current] of [['/bestall', 'Avhämtning'], ['/bestall-hem', 'Leverans']] as const) {
+      const view = renderSite(path)
+      await screen.findByRole('region', { name: 'Beställ och boka' })
+      const choice = within(screen.getByRole('group', { name: 'Hur vill du beställa?' })).getAllByRole('link')
+      expect(choice.find((l) => l.getAttribute('aria-current') === 'page')?.textContent, path).toBe(current)
+      expect(choice.map((l) => l.getAttribute('href'))).toEqual(['/bestall', '/bestall-hem'])
       view.unmount()
     }
   })
 
-  it('has Boka bord, Beställ avhämtning and Beställ hem first in the menu, on every page, with the same conditions as the order bar', async () => {
+  it('goes straight to Beställ hem when the plan has no pickup, and then there is nothing to choose between', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig({ features: { reservations: true, ordering: false } })) : json({ items: [] }))))
+    const bar = () => within(screen.getByRole('region', { name: 'Beställ och boka' })).getAllByRole('link')
+
+    const menu = renderSite('/meny')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(bar().find((l) => l.textContent === 'Beställ mat')).toHaveAttribute('href', '/bestall-hem')
+    menu.unmount()
+
+    renderSite('/bestall-hem')
+    await screen.findByRole('region', { name: 'Beställ och boka' })
+    expect(bar().map((l) => l.textContent)).toEqual(['Boka bord'])
+    expect(screen.queryByRole('group', { name: 'Hur vill du beställa?' })).not.toBeInTheDocument()
+  })
+
+  it('has Boka bord and Beställ mat first in the menu, on every page, with the same conditions as the order bar', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { reservations: true, ordering: true } })
     cfg.locations[0] = { ...cfg.locations[0], ordering: { pickup: true, prepMinutes: 20 } }
@@ -82,26 +112,26 @@ describe('App on SiteProvider', () => {
       return within(list).getAllByRole('link', { hidden: true }).map((l) => [l.textContent, l.getAttribute('href')])
     }
 
-    // också på sidor där knappen i beställningsraden är gömd: menyn visar alla tre
+    // också på sidor där knappen i beställningsraden är gömd eller bytt mot valet: menyn visar båda
     for (const path of ['/', '/meny', '/bestall', '/bestall-hem']) {
       const view = renderSite(path)
       await screen.findByRole('region', { name: 'Beställ och boka' })
-      expect(actions(), path).toEqual([['Boka bord', '/'], ['Beställ avhämtning', '/bestall'], ['Beställ hem', '/bestall-hem']])
+      expect(actions(), path).toEqual([['Boka bord', '/'], ['Beställ mat', '/bestall']])
       // de ligger före sidlänkarna
       const links = within(document.getElementById('mobile-drawer') as HTMLElement).getAllByRole('link', { hidden: true }).map((l) => l.textContent)
-      expect(links.slice(0, 4), path).toEqual(['Boka bord', 'Beställ avhämtning', 'Beställ hem', 'Meny'])
+      expect(links.slice(0, 3), path).toEqual(['Boka bord', 'Beställ mat', 'Meny'])
       view.unmount()
     }
   })
 
-  it('leaves Boka bord and Beställ avhämtning out of the menu when the plan does not have them, Beställ hem stays', async () => {
+  it('leaves Boka bord out of the menu when the plan has no booking, and sends Beställ mat to Beställ hem when there is no pickup', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(siteConfig({ features: { reservations: false, ordering: false } })) : json({ items: [] }))))
 
     renderSite('/meny')
     await screen.findAllByRole('link', { name: 'Meny' })
     const list = (document.getElementById('mobile-drawer') as HTMLElement).querySelector('.mobile-drawer-list--actions') as HTMLElement
-    expect(within(list).getAllByRole('link', { hidden: true }).map((l) => l.textContent)).toEqual(['Beställ hem'])
+    expect(within(list).getAllByRole('link', { hidden: true }).map((l) => [l.textContent, l.getAttribute('href')])).toEqual([['Beställ mat', '/bestall-hem']])
   })
 
   it('hides booking when the plan has no reservations', async () => {

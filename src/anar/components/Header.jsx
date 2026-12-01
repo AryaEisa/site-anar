@@ -25,12 +25,13 @@ export default function Header() {
   const { t } = useLanguage();
   const { config, location } = useSite();
   const { features } = config.tenant;
-  // Boka bord, Beställ avhämtning och Beställ hem i menyn på telefon och surfplatta (som knapparna i OrderBar.jsx,
-  // samma villkor): Boka bord och Beställ avhämtning bara när planen har dem, Beställ hem alltid.
+  // Boka bord och Beställ mat i menyn på telefon och surfplatta (som knapparna i OrderBar.jsx, samma villkor):
+  // Boka bord när planen har bokning. Beställ mat är en enda länk till avhämtningen när planen har den, annars till
+  // Beställ hem; på beställningssidan väljer man sedan mellan Avhämtning och Leverans (OrderBar.jsx).
+  const canPickup = Boolean(features.ordering && location.ordering?.pickup);
   const ACTIONS = [
     ...(features.reservations ? [{ key: 'orderBar.book', to: '/' }] : []),
-    ...(features.ordering && location.ordering?.pickup ? [{ key: 'orderBar.pickup', to: '/bestall' }] : []),
-    { key: 'orderBar.orderHome', to: '/bestall-hem' },
+    { key: 'orderBar.order', to: canPickup ? '/bestall' : '/bestall-hem' },
   ];
   // Funktioner från planen: visas bara när restaurangen har dem.
   const NAV = [

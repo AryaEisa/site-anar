@@ -70,3 +70,14 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
   pixels per unit of each plan (`--plan-k` on the SVG) so that the CSS can give the text a minimum size on the screen (number
   15 px, seats 11 px) however small the plan is drawn. The CSS also covers the 3D labels. It needs `.floor-svg` and the
   kit's classes `.floor-svg-table-label`, `.floor-svg-table-seats` and `.f3d-table-label`.
+
+## Tenth bridge: the category rail on Beställ avhämtning (`chipRail.ts`)
+
+- `chipRail.ts` (+ `order-chips.css`): the kit draws the categories as anchor links (`.chip-rail a.chip[href="#bestall-..."]`), so a
+  click jumped hundreds of pixels in one frame. A plain click is now taken over and the page glides to the section with the site's
+  own smooth scroll (`lib/glide.ts`, new `offset` option): the section lands just under the sticky rail, counted from the rail as it
+  is (one or two rows high, header shown or hidden). The kit's own `onClick` (the active category) still runs, and `useHideOnScroll`
+  keeps the header still during the glide. Ctrl, Cmd, Shift, Alt and the middle button go to the browser. On a desktop with a mouse
+  (1001 px and up) the CSS also wraps the rail instead of clipping the last category, and gives the last section a minimum height so
+  it can reach the rail (otherwise the page ended first and the category was never marked). It needs `.chip-rail`, `a.chip` and
+  the sections' ids from the links. Remove it if the kit scrolls smoothly itself.

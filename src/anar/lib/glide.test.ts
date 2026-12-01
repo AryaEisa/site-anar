@@ -33,6 +33,11 @@ describe('glideTo', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 100 + 600 - OFFSET_PX, behavior: 'instant' })
   })
 
+  it('can put the element further down than the default, under something sticky (the category rail)', async () => {
+    await glideTo(elementAt(600), { offset: 212 })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 100 + 600 - 212, behavior: 'instant' })
+  })
+
   it('never scrolls past the end of the page', async () => {
     await glideTo(elementAt(9000))
     expect(scrollTo).toHaveBeenCalledWith({ top: 5000 - 800, behavior: 'instant' })

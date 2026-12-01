@@ -3,10 +3,14 @@ import { useSite } from '@bookingsystemadvancedorg/site-kit';
 import { useLanguage } from '../i18n/LanguageContext';
 
 /**
- * Knapparna under headern. Boka bord och Beställ avhämtning (kitets flöden)
- * visas bara när restaurangens plan har dem; Beställ hem (Uber Eats/foodora)
- * är en vanlig sida. Varje sida döljer sin egen knapp, så att den som står på
- * startsidan (bokningen), Beställ avhämtning eller Beställ hem ser de två andra.
+ * Knapparna under headern. Boka bord (kitets flöde) visas när restaurangen har
+ * bokning i planen och inte på startsidan, som är bokningen. Beställa är EN knapp,
+ * "Beställ mat" (ägaren 2026-11-30: avhämtning och hemleverans ska inte vara två
+ * knappar): den går till avhämtningen (/bestall, kitets flöde) när planen har den,
+ * annars till Beställ hem (/bestall-hem, Uber Eats och foodora). På de två
+ * beställningssidorna ersätts knappen av ett val med båda, "Avhämtning" och
+ * "Leverans", där den sida man står på är vald, så att man kan byta utan att gå
+ * tillbaka. Utan avhämtning i planen finns bara hemleveransen, och då behövs inget val.
  */
 export default function OrderBar() {
   const { t } = useLanguage();
@@ -15,30 +19,36 @@ export default function OrderBar() {
   const { features } = config.tenant;
   const canBook = Boolean(features.reservations);
   const canPickup = Boolean(features.ordering && location.ordering?.pickup);
-  const onHome = pathname === '/'; // startsidan är bokningen
+  const onStart = pathname === '/'; // startsidan är bokningen
   const onPickup = pathname === '/bestall';
-  const onBestallPage = pathname === '/bestall-hem';
+  const onDelivery = pathname === '/bestall-hem';
+  const onOrderPage = onPickup || onDelivery;
 
   return (
     <section
-      className={`order-bar${onBestallPage ? ' order-bar--bestall-page' : ''}`}
+      className={`order-bar${onDelivery ? ' order-bar--bestall-page' : ''}`}
       aria-label={t('orderBar.aria')}
     >
       <div className="order-bar-actions">
-        {canBook && !onHome && (
+        {canBook && !onStart && (
           <Link className="order-bar-cta order-bar-cta--secondary" to="/">
             {t('orderBar.book')}
           </Link>
         )}
-        {canPickup && !onPickup && (
-          <Link className="order-bar-cta order-bar-cta--secondary" to="/bestall">
-            {t('orderBar.pickup')}
+        {!onOrderPage && (
+          <Link className="order-bar-cta" to={canPickup ? '/bestall' : '/bestall-hem'}>
+            {t('orderBar.order')}
           </Link>
         )}
-        {!onBestallPage && (
-          <Link className="order-bar-cta" to="/bestall-hem">
-            {t('orderBar.orderHome')}
-          </Link>
+        {onOrderPage && canPickup && (
+          <div className="order-bar-switch" role="group" aria-label={t('orderBar.optionsAria')}>
+            <Link className="order-bar-switch-option" to="/bestall" aria-current={onPickup ? 'page' : undefined}>
+              {t('orderBar.optionPickup')}
+            </Link>
+            <Link className="order-bar-switch-option" to="/bestall-hem" aria-current={onDelivery ? 'page' : undefined}>
+              {t('orderBar.optionDelivery')}
+            </Link>
+          </div>
         )}
       </div>
     </section>

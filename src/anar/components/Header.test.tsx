@@ -165,8 +165,8 @@ describe('Header fit', () => {
     renderHeader()
     const rowLinks = [...leftNav().querySelectorAll('a'), ...rightNav().querySelectorAll('a')].map((a) => a.textContent)
     const panel = within(drawer())
-    // först det man gör (här bara Beställ hem: planen i testet har varken bokning eller avhämtning), sedan raden
-    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Beställ hem', ...rowLinks])
+    // först det man gör (här bara Beställ mat: planen i testet har varken bokning eller avhämtning), sedan raden
+    expect(panel.getAllByRole('link', { hidden: true }).map((a) => a.textContent)).toEqual(['Beställ mat', ...rowLinks])
     expect(panel.getByRole('button', { name: 'Öppettider', hidden: true })).toBeInTheDocument()
   })
 
