@@ -71,8 +71,10 @@ export const STRINGS = {
 
   'orderBar.aria': 'Beställ och boka',
   'orderBar.book': 'Boka bord',
-  'orderBar.orderHome': 'Beställ hem',
-  'orderBar.pickup': 'Beställ avhämtning',
+  'orderBar.order': 'Beställ mat',
+  'orderBar.optionsAria': 'Hur vill du beställa?',
+  'orderBar.optionPickup': 'Avhämtning',
+  'orderBar.optionDelivery': 'Leverans',
 
   'footer.rights': 'Alla rättigheter förbehållna.',
   // Meningen före bolagsnamnet (Footer.jsx lägger till namnet, som aldrig översätts).
