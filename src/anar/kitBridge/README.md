@@ -81,3 +81,20 @@ modules, their tests, the CSS files and the calls in `SiteLayout.jsx`.
   (1001 px and up) the CSS also wraps the rail instead of clipping the last category, and gives the last section a minimum height so
   it can reach the rail (otherwise the page ended first and the category was never marked). It needs `.chip-rail`, `a.chip` and
   the sections' ids from the links. Remove it if the kit scrolls smoothly itself.
+
+## Eleventh bridge: the welcome offer as a box over the whole screen (`offerModal.ts`)
+
+- `offerModal.ts` (+ `welcome-offer.css`): the kit's `OfferCard` ("10 % på din nästa beställning") is a corner card, and it lay on top
+  of "Veckans erbjudande" (bottom right, and a sheet at the bottom on a phone). Now the open card is a box in the middle of the screen
+  with a dark, blurred background that the guest can close (the cross, Escape, or a press on the background) or fill in. The kit's own
+  logic is untouched: when it shows, on which pages, how often, what is remembered about the guest closing it (in the tab, not a cookie)
+  and the counting of views. The bridge makes it a real modal: `role="dialog"`, `aria-modal`, focus on the box (and back where the guest
+  was when it closes, and back to the box if the button pressed is replaced by "Koden är på väg!"), the rest of the page `inert` (also what
+  is added to the page while it is open, such as Veckans erbjudande 1.2 s after the page), the page behind locked (`lib/pageScrollLock.ts`),
+  and a press on the background presses the kit's own close button so that the kit remembers it. On a phone the kit first shows a small
+  tab (`.offer-peek`); it is opened at once, once, before it is painted. NOT while the guest is in the middle of the booking (a press or
+  keyboard focus in `.kit-panel` or `.hold-banner`): then the card is held back, hidden with `data-offer-hold` (the kit keeps it and turns
+  it into its own tab or shows it again when the guest changes page, which the bridge notices and forgets the booking), because a box
+  over the screen while a table is held (with a clock) is in the way, and so was the kit's corner card or tab (the shared e2e `home`
+  spec found it covering the table picker). The look hangs on `data-offer-modal`, set by the bridge. It needs `aside.offer-card`,
+  `offer-card--open`, `.offer-peek-open` and `.offer-close`. Remove it, with the CSS, when the kit has a "box over the screen" choice.
