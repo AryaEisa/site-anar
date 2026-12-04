@@ -19,6 +19,7 @@ import Seo from '../components/Seo';
 import { useLanguage } from '../i18n/LanguageContext';
 import { installBookingFlow } from '../kitBridge/bookingFlow';
 import { installChipRail } from '../kitBridge/chipRail';
+import { installOfferModal } from '../kitBridge/offerModal';
 import { installPlanLabels } from '../kitBridge/planLabels';
 import { installPlanLens } from '../kitBridge/planLens';
 import { installPlanText } from '../kitBridge/planText';
@@ -47,7 +48,8 @@ export default function SiteLayout() {
   useKeepTerms([t('meta.brand'), 'ANAR', 'Anar']);
   // Sajtens tillägg till bokningen (kitBridge): rullning mellan delarna, namn på dörrar och fönster från backenden, valet
   // "Automatiskt vald" eller "Välj bord själv", tydlig varning för bord som inte går att boka, ett förstoringsglas för
-  // musen och zoomknappar för mobil. Dessutom mjuk rullning när man väljer kategori på Beställ avhämtning.
+  // musen och zoomknappar för mobil. Dessutom mjuk rullning när man väljer kategori på Beställ avhämtning, och
+  // Välkomsterbjudandet som en ruta över hela skärmen (offerModal.ts).
   useEffect(() => {
     const flow = installBookingFlow();
     const stops = [
@@ -59,6 +61,7 @@ export default function SiteLayout() {
       installPlanZoom(),
       installPlanText(),
       installChipRail(),
+      installOfferModal(),
     ];
     return () => stops.forEach((stop) => stop());
   }, [location.locationId]);

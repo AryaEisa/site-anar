@@ -1,0 +1,136 @@
+/* Välkomsterbjudandet (kitets OfferCard, "10 % på din nästa beställning") som en ruta över hela skärmen. Se kitBridge/offerModal.ts:
+   där görs rutan till en modal (fokus, inert bakgrund, tryck på bakgrunden stänger). Här är utseendet.
+
+   Kitet ritar kortet nere i hörnet (position: fixed, bottom och inset-inline-end), och där la det sig över Veckans erbjudande.
+   Kortet som bryggan gjort till en modal (`data-offer-modal`, satt av offerModal.ts) fyller nu hela skärmen med en mörk, suddig
+   bakgrund, och biljetten ligger mitt i. Har gästen redan börjat använda bokningen göms kortet i stället (`data-offer-hold`).
+   Den hopfällda fliken (`.offer-peek`, telefon) fälls ut av bryggan innan den hinner målas. Fliken `.offer-tab` (kvar när
+   erbjudandet bara ska visas en gång per besök och gästen bytt sida) är kitets egen och ligger kvar vid kanten. */
+
+/* Mitt i bokningen: kortet (kitets eget hörnkort, eller fliken på telefon) skulle ligga över bokningen och bordsplanen. Det göms
+   (display: none tar det också ur tangentbordsordningen och för skärmläsare) och finns kvar för kitet, som gör det till en flik
+   eller visar det igen när gästen byter sida (offerModal.ts glömmer då att gästen var mitt i bokningen). */
+aside.offer-card[data-offer-hold] {
+  display: none;
+}
+
+aside.offer-card[data-offer-modal] {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  box-sizing: border-box;
+  display: grid;
+  width: auto;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(8, 4, 4, 0.76);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  backdrop-filter: blur(8px) saturate(1.15);
+  filter: none;
+  animation: offer-modal-in 0.24s ease-out both;
+}
+
+aside.offer-card[data-offer-modal]:focus {
+  outline: none;
+}
+
+@keyframes offer-modal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Biljetten mitt på skärmen. margin: auto (inte place-items) så att en hög biljett på en låg skärm går att rulla till toppen. */
+aside.offer-card[data-offer-modal] .offer-ticket {
+  --stub: 104px;
+  width: min(100%, 36rem);
+  margin: auto;
+  box-shadow: var(--glass-2-rim), 0 30px 80px -24px rgba(0, 0, 0, 0.85);
+}
+
+/* Större text än i hörnkortet: rutan har plats, och en ruta över hela skärmen ska vara lätt att läsa. */
+aside.offer-card[data-offer-modal] .offer-stub-percent {
+  font-size: 2.9rem;
+}
+
+aside.offer-card[data-offer-modal] .offer-stub-percent small {
+  font-size: 1.4rem;
+}
+
+aside.offer-card[data-offer-modal] .offer-body {
+  padding-block: 26px 22px;
+  padding-inline: 26px 22px;
+}
+
+aside.offer-card[data-offer-modal] .offer-form h2,
+aside.offer-card[data-offer-modal] .offer-done h2 {
+  margin-inline-end: 38px;
+  font-size: clamp(1.35rem, 3.4vw, 1.75rem);
+  line-height: 1.2;
+}
+
+aside.offer-card[data-offer-modal] .offer-text,
+aside.offer-card[data-offer-modal] .offer-done p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+aside.offer-card[data-offer-modal] .offer-consent {
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+aside.offer-card[data-offer-modal] .offer-terms {
+  font-size: 0.82rem;
+}
+
+/* Stängknappen: en tryckyta på minst 44 px, och synlig mot den mörka bakgrunden */
+aside.offer-card[data-offer-modal] .offer-close {
+  top: 12px;
+  inset-inline-end: 12px;
+  width: 44px;
+  height: 44px;
+  color: rgba(255, 248, 242, 0.92);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+aside.offer-card[data-offer-modal] .offer-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+aside.offer-card[data-offer-modal] .offer-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Telefon: stubben smalare, och mindre luft. Kitets egna mått för telefon (74 px) räcker inte till den större texten. */
+@media (max-width: 640px) {
+  aside.offer-card[data-offer-modal] {
+    padding: 12px;
+  }
+
+  aside.offer-card[data-offer-modal] .offer-ticket {
+    --stub: 76px;
+  }
+
+  aside.offer-card[data-offer-modal] .offer-stub-percent {
+    font-size: 2.2rem;
+  }
+
+  aside.offer-card[data-offer-modal] .offer-stub-percent small {
+    font-size: 1.05rem;
+  }
+
+  aside.offer-card[data-offer-modal] .offer-body {
+    padding-block: 22px 18px;
+    padding-inline: 16px 14px;
+  }
+}
+
+/* Reducerad rörelse: rutan kommer utan toning (kitet stänger redan av sina egna animationer). */
+@media (prefers-reduced-motion: reduce) {
+  aside.offer-card[data-offer-modal] {
+    animation: none;
+  }
+}
