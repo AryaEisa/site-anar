@@ -5,6 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SiteProvider, configureSiteKit } from '@bookingsystemadvancedorg/site-kit'
 import { json, siteConfig } from '@bookingsystemadvancedorg/site-kit/testing'
 import App from './App'
+import { forgetEventsAnswers } from './anar/hooks/useHasEvents'
+
+// Ett evenemang som kitets lista (GET /public/locations/<plats>/events) kan svara med.
+const EVENT = { eventId: 'e1', title: 'Persisk kväll', nextOccurrence: '2026-12-20T18:00:00Z', fromPriceSek: 250, soldOut: false }
+const isEventsList = (url: string) => /\/public\/locations\/[^/]+\/events$/.test(url)
+/** Platsens inställningar, och listan över evenemang besvarad med `events`; allt annat som tomma listor. */
+const stubEvents = (config: ReturnType<typeof siteConfig>, events: Response) =>
+  vi.fn(async (url: string) => (url.includes('/site-config') ? json(config) : isEventsList(url) ? events.clone() : json({ items: [] })))
+const eventCalls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.filter(([url]) => isEventsList(String(url)))
 
 // Sidor som hämtas i efterhand och många tangenttryck per test: standardgränsen på 5 s räcker ensam men inte i en parallell körning.
 vi.setConfig({ testTimeout: 20_000 })
@@ -27,6 +36,7 @@ async function clickMenuLink(name: string) {
 }
 
 afterEach(() => {
+  forgetEventsAnswers()
   configureSiteKit({ apiBaseUrl: 'https://api.test', menuImageBaseUrl: undefined })
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
@@ -148,35 +158,90 @@ describe('App on SiteProvider', () => {
     expect(screen.queryByRole('link', { name: 'Bokningsvillkor' })).not.toBeInTheDocument()
   })
 
-  it('shows Presentkort and Evenemang only with those features in the plan', async () => {
+  it('shows Presentkort with the feature in the plan, and Evenemang only when there is something on', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
-    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
-      url.includes('/site-config')
-        ? json(siteConfig({ features: { giftCards: true, events: true } }))
-        : json({ items: [] })))
+    vi.stubGlobal('fetch', stubEvents(siteConfig({ features: { giftCards: true, events: true } }), json({ events: [EVENT] })))
 
     renderSite()
 
     await screen.findAllByRole('link', { name: 'Meny' })
     const header = screen.getByRole('banner', { hidden: true })
     const drawer = document.getElementById('mobile-drawer') as HTMLElement
+    expect(within(header).getByRole('link', { name: 'Presentkort', hidden: true })).toBeInTheDocument()
     for (const name of ['Presentkort', 'Evenemang']) {
-      expect(within(header).getByRole('link', { name, hidden: true })).toBeInTheDocument()
+      expect(await within(header).findByRole('link', { name, hidden: true })).toBeInTheDocument()
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
     }
+    expect(within(header).getByRole('link', { name: 'Evenemang', hidden: true })).toHaveAttribute('href', '/evenemang')
+  })
+
+  it('has no Evenemang link when there are no events: not while the answer is on its way, not for an empty list, not for 404 or an error, and the rest of the nav stays', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const cfg = siteConfig({ features: { giftCards: true, events: true } })
+    const answers: [string, Response][] = [
+      ['empty list', json({ events: [] })],
+      ['404, the location has no events feature', json({ error: 'not found' }, 404)],
+      ['server error', json({ error: 'boom' }, 500)],
+      ['unexpected answer', json({ items: [] })],
+    ]
+    for (const [label, answer] of answers) {
+      const fetchMock = stubEvents(cfg, answer)
+      vi.stubGlobal('fetch', fetchMock)
+      const view = renderSite()
+      await screen.findAllByRole('link', { name: 'Meny' })
+      const header = screen.getByRole('banner', { hidden: true })
+      const drawer = document.getElementById('mobile-drawer') as HTMLElement
+      // frågan ställs, och svaret får tid att komma in
+      await waitFor(() => expect(eventCalls(fetchMock)).toHaveLength(1), { timeout: 3000 })
+      await new Promise((r) => setTimeout(r, 100))
+      expect(within(header).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
+      expect(within(drawer).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
+      for (const name of ['Meny', 'Dagens lunch', 'Catering', 'Presentkort', 'Parkering']) {
+        expect(within(header).getByRole('link', { name, hidden: true }), label).toBeInTheDocument()
+      }
+      view.unmount()
+      forgetEventsAnswers()
+    }
+  })
+
+  it('does not ask about events when the plan has no events, and asks once per visit when it has', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const off = stubEvents(siteConfig({ features: { giftCards: true } }), json({ events: [EVENT] }))
+    vi.stubGlobal('fetch', off)
+    const first = renderSite()
+    await screen.findAllByRole('link', { name: 'Meny' })
+    await new Promise((r) => setTimeout(r, 100))
+    expect(eventCalls(off)).toHaveLength(0)
+    expect(within(screen.getByRole('banner', { hidden: true })).queryByRole('link', { name: 'Evenemang', hidden: true })).not.toBeInTheDocument()
+    first.unmount()
+
+    const on = stubEvents(siteConfig({ features: { events: true } }), json({ events: [EVENT] }))
+    vi.stubGlobal('fetch', on)
+    const second = renderSite()
+    await screen.findAllByRole('link', { name: 'Meny' })
+    expect(await within(screen.getByRole('banner', { hidden: true })).findByRole('link', { name: 'Evenemang', hidden: true })).toBeInTheDocument()
+    second.unmount()
+    // en ny header i samma besök frågar inte igen
+    renderSite('/meny')
+    await screen.findAllByRole('link', { name: 'Meny' })
+    // Meny-sidan har egna rubrikband: headern hämtas på sin klass
+    const siteHeader = document.querySelector('header.site-header') as HTMLElement
+    expect(await within(siteHeader).findByRole('link', { name: 'Evenemang', hidden: true })).toBeInTheDocument()
+    expect(eventCalls(on)).toHaveLength(1)
   })
 
   it('has no Kö and no Drinkmeny in the header nav, even when the plan has the queue on', async () => {
     window.history.replaceState(null, '', '/?restaurang=testkrogen')
     const cfg = siteConfig({ features: { giftCards: true, events: true, waitlist: true } })
     cfg.locations[0] = { ...cfg.locations[0], waitlist: { publicJoin: true } } as (typeof cfg.locations)[0]
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/site-config') ? json(cfg) : json({ items: [] }))))
+    vi.stubGlobal('fetch', stubEvents(cfg, json({ events: [EVENT] })))
 
     renderSite()
 
     await screen.findAllByRole('link', { name: 'Meny' })
     const header = screen.getByRole('banner', { hidden: true })
     const drawer = document.getElementById('mobile-drawer') as HTMLElement
+    await within(header).findByRole('link', { name: 'Evenemang', hidden: true })
     for (const name of ['Kö', 'Drinkmeny']) {
       expect(within(header).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
       expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()

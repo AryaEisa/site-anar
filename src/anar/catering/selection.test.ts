@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MenuCategoryEntry, PublicMenuItem, cateringApi } from '@bookingsystemadvancedorg/site-kit'
-import { EMPTY_CHOICE, ESTIMATE_NOTE, EXTRA_PORTIONS, GROUPS, approxOre, buildUnits, hasAutoQuantities, quantities, roleOfCategory, selectionFields } from './selection'
+import { EMPTY_CHOICE, ESTIMATE_NOTE, EXTRA_PORTIONS, GROUPS, approxOre, buildUnits, quantities, roleOfCategory, selectionFields } from './selection'
 import type { Choice } from './selection'
 
 const category = (categoryId: string, name: string): MenuCategoryEntry => ({ categoryId, name })
@@ -57,7 +57,7 @@ describe('roleOfCategory', () => {
     expect(roleOfCategory('Kötträtter')).toBe('other')
   })
 
-  it('leaves what it cannot place as "other" (the guest then types a quantity) instead of guessing', () => {
+  it('leaves what it cannot place as "other" (a group of its own that is counted like the rest) instead of guessing', () => {
     expect(roleOfCategory('')).toBe('other')
     expect(roleOfCategory('Smått och gott')).toBe('other')
     expect(roleOfCategory('Sidorätter')).toBe('other')
@@ -73,9 +73,24 @@ describe('buildUnits', () => {
     expect(byName('Kladdkaka').role).toBe('dessert')
     expect(byName('Äppelmust').role).toBe('drink')
     expect(byName('Dagens fisk').role).toBe('main')
-    // utan träff i vanliga menyn: eget antal, inget foto
+    // utan träff i vanliga menyn: "övrigt", inget foto
     expect(byName('Finns inte i menyn')).toMatchObject({ role: 'other', photo: undefined })
     expect(units.every((u) => u.kind === 'dish')).toBe(true)
+  })
+
+  it("takes the photo from the catering dish itself first, then from the regular dish with the same name", () => {
+    const own = { imageKey: 'menu-images/catering.jpg', imageFocus: { x: 10, y: 20 } }
+    const units = buildUnits(
+      { packages: [], dishes: [{ ...dish('d1', 'Burrata'), ...own }, { ...dish('d8', 'Finns inte i menyn'), ...own }, { ...dish('d2', 'Toast Skagen'), imageKey: null }] },
+      regular,
+    )
+    const byName = (n: string) => units.find((u) => u.name === n)!
+    // eget foto vinner över vanliga menyns (b.jpg)
+    expect(byName('Burrata').photo).toEqual({ imageKey: 'menu-images/catering.jpg', imageFocus: { x: 10, y: 20 } })
+    // ingen träff i vanliga menyn: ändå ett foto, och rätten är "övrigt"
+    expect(byName('Finns inte i menyn')).toMatchObject({ role: 'other', photo: { imageKey: 'menu-images/catering.jpg' } })
+    // utan eget foto och utan foto i vanliga menyn: inget foto (och ingen tom ruta)
+    expect(byName('Toast Skagen').photo).toBeUndefined()
   })
 
   it('goes by the standard category id even when the restaurant renamed the heading', () => {
@@ -84,7 +99,7 @@ describe('buildUnits', () => {
     expect(units.find((u) => u.name === 'Burrata')!.role).toBe('starter')
   })
 
-  it('makes every dish "other" when the regular menu could not be read, so nothing gets a made-up quantity', () => {
+  it('makes every dish "other" when the regular menu could not be read, so nothing is placed in the wrong group', () => {
     const units = buildUnits(cateringMenu, { items: [], categories: [] })
     expect(units.every((u) => u.role === 'other')).toBe(true)
   })
@@ -164,18 +179,17 @@ describe('quantities', () => {
     expect([q.get(id('Äppelmust')), q.get(id('Lättöl'))]).toEqual([30, 30])
   })
 
-  it("drinks, the guest decides: their own number per drink, 'one per guest' where they have not typed one", () => {
-    const picks = choose([id('Äppelmust'), id('Lättöl')], { drinkMode: 'custom', drinkQty: { [id('Äppelmust')]: 12 } })
-    const q = quantities(units, picks, 30)
-    expect([q.get(id('Äppelmust')), q.get(id('Lättöl'))]).toEqual([12, 30])
-    // 0 = ingen av den drycken
-    const none = quantities(units, choose([id('Äppelmust')], { drinkMode: 'custom', drinkQty: { [id('Äppelmust')]: 0 } }), 30)
-    expect(none.size).toBe(0)
+  it('"other" is counted like the other groups: a single pick gets every guest, several share them with the extra', () => {
+    expect(quantities(units, choose([id('Finns inte i menyn')]), 30).get(id('Finns inte i menyn'))).toBe(30)
+    const withTwo = buildUnits({ ...cateringMenu, dishes: [...cateringMenu.dishes, dish('d9', 'Sidorätt två')] }, regular)
+    const other = (name: string) => withTwo.find((u) => u.name === name)!.id
+    const q = quantities(withTwo, choose([other('Finns inte i menyn'), other('Sidorätt två')]), 30)
+    expect([q.get(other('Finns inte i menyn')), q.get(other('Sidorätt två'))]).toEqual([20, 20])
   })
 
-  it('"other" (what cannot be worked out) only counts what the guest types, picked or not', () => {
-    const q = quantities(units, choose([], { otherQty: { [id('Finns inte i menyn')]: 40 } }), 30)
-    expect([...q.entries()]).toEqual([[id('Finns inte i menyn'), 40]])
+  it('never takes a quantity from the guest: the only input is what is picked', () => {
+    // Choice har bara delar och val: inget antal per dryck och inget antal per övrig rätt.
+    expect(Object.keys(EMPTY_CHOICE).sort()).toEqual(['picked', 'wanted'])
   })
 
   it("counts only the parts of the menu the guest wants: a part that is not wanted is left out even if something is picked in it", () => {
@@ -190,14 +204,14 @@ describe('quantities', () => {
   })
 
   it('"other" only counts when that part is wanted', () => {
-    const own = { otherQty: { [id('Finns inte i menyn')]: 40 } }
-    expect(quantities(units, choose([], { ...own, wanted: new Set(['main'] as const) }), 30).size).toBe(0)
-    expect(quantities(units, choose([], { ...own, wanted: new Set(['other'] as const) }), 30).size).toBe(1)
+    const pick = [id('Finns inte i menyn')]
+    expect(quantities(units, choose(pick, { wanted: new Set(['main'] as const) }), 30).size).toBe(0)
+    expect(quantities(units, choose(pick, { wanted: new Set(['other'] as const) }), 30).size).toBe(1)
   })
 
   it('keeps every quantity within what the server accepts', () => {
-    const q = quantities(units, choose([id('Äppelmust')], { drinkMode: 'custom', drinkQty: { [id('Äppelmust')]: 99999 } }), 30)
-    expect(q.get(id('Äppelmust'))).toBe(5000)
+    const q = quantities(units, choose([id('Äppelmust'), id('Burrata'), id('Toast Skagen')]), 9000)
+    expect(Math.max(...q.values())).toBe(5000)
   })
 
   it('splits guests over picked packages like over dishes, with the same extra', () => {
@@ -248,10 +262,9 @@ describe('no prices, approxOre and the note', () => {
     expect(approxOre(-575000)).toBe(-580000)
   })
 
-  it('adds the note only when the site worked out quantities, and the note fits next to the guest text', () => {
-    const id = (name: string) => units.find((u) => u.name === name)!.id
-    expect(hasAutoQuantities(units, quantities(units, choose([id('Burrata')]), 20))).toBe(true)
-    expect(hasAutoQuantities(units, quantities(units, choose([id('Äppelmust')]), 20))).toBe(false)
+  it('has a note that says the amounts are an estimate made by the site, and it fits next to the guest text', () => {
+    expect(ESTIMATE_NOTE).toContain('uppskattning')
+    expect(ESTIMATE_NOTE).toContain('fem portioner extra')
     expect(ESTIMATE_NOTE.length).toBeLessThanOrEqual(200)
   })
 })

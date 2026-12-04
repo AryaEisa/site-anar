@@ -7,6 +7,7 @@ import OpeningHoursModal from './OpeningHoursModal';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../i18n/LanguageContext';
 import useHideOnScroll from '../hooks/useHideOnScroll';
+import useHasEvents from '../hooks/useHasEvents';
 import { useHeaderFit } from './headerFit';
 import { splitNav } from './headerNav';
 
@@ -33,11 +34,13 @@ export default function Header() {
     ...(features.reservations ? [{ key: 'orderBar.book', to: '/' }] : []),
     { key: 'orderBar.order', to: canPickup ? '/bestall' : '/bestall-hem' },
   ];
-  // Funktioner från planen: visas bara när restaurangen har dem.
+  // Funktioner från planen: visas bara när restaurangen har dem. Evenemang visas dessutom bara när det finns något på
+  // evenemang (ägaren 2026-12-02, useHasEvents.js): utan evenemang är länken borta, och den kommer när de läggs upp.
+  const hasEvents = useHasEvents(Boolean(features.events), location.locationId);
   const NAV = [
     ...BASE_NAV,
     ...(features.giftCards ? [{ key: 'nav.presentkort', to: '/presentkort' }] : []),
-    ...(features.events ? [{ key: 'nav.evenemang', to: '/evenemang' }] : []),
+    ...(hasEvents ? [{ key: 'nav.evenemang', to: '/evenemang' }] : []),
     ...LAST_NAV,
   ];
   // Jämnt fördelade kring loggan (headerNav.ts): den bredare kolumnen avgör när raden får plats.

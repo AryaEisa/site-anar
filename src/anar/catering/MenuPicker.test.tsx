@@ -26,7 +26,6 @@ function renderPicker() {
       <MenuPicker
         units={units}
         choice={{ ...EMPTY_CHOICE, wanted: new Set(GROUPS.map((g) => g.role)), picked: new Set(['p:p1', 'd:d1']) }}
-        guests={20}
         onChange={() => {}}
       />
     </WithSite>,
@@ -47,5 +46,21 @@ describe('MenuPicker', () => {
   it('explains the package split in plain words with the five extra portions, and without a price', () => {
     renderPicker()
     expect(screen.getByText('Gästerna delas på de paket du väljer, med fem portioner extra av varje när du väljer flera.')).toBeInTheDocument()
+  })
+
+  it('has no quantity to fill in or choose, not for drinks or "Övrigt" either: everything is ticked', () => {
+    const units = buildUnits(
+      { ...menu, dishes: [...menu.dishes, { dishId: 'd5', name: 'Äppelmust' }, { dishId: 'd9', name: 'Havets rätter' }] } as never,
+      { ...regular, categories: [...regular.categories, { categoryId: 'drinks', name: 'Drycker' }], items: [...regular.items, { menuItemId: 'm5', name: 'Äppelmust', description: '', price: 45, category: 'drinks', imageKey: null }] } as never,
+    )
+    const { container } = render(
+      <WithSite config={siteConfig()}>
+        <MenuPicker units={units} choice={{ ...EMPTY_CHOICE, wanted: new Set(GROUPS.map((g) => g.role)), picked: new Set(['d:d5', 'd:d9']) }} onChange={() => {}} />
+      </WithSite>,
+    )
+    expect(container.querySelectorAll('input[type="number"], input[type="radio"]')).toHaveLength(0)
+    expect(screen.getByRole('checkbox', { name: 'Havets rätter', hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Äppelmust', hidden: true })).toBeChecked()
+    expect((document.body.textContent ?? '')).not.toMatch(/× \d|Antal Äppelmust|Portioner/)
   })
 })
