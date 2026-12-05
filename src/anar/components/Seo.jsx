@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useLanguage as useKitLanguage } from '@bookingsystemadvancedorg/site-kit';
-import { DEFAULT_OG_IMAGE, SITE_ORIGIN } from '../config/site';
+import { defaultOgImage, siteOrigin } from '../config/site';
 
 function ensureMeta(property, content) {
   if (typeof document === 'undefined') return;
@@ -53,7 +53,8 @@ export default function Seo() {
     const route = ROUTES.find((r) => r.path === pathname) ?? ROUTES[0];
     const title = t(route.titleKey);
     const description = t(route.descKey);
-    const url = `${SITE_ORIGIN}${route.path === '/' ? '/' : route.path}`;
+    const url = `${siteOrigin()}${route.path === '/' ? '/' : route.path}`;
+    const ogImage = defaultOgImage();
 
     document.title = title;
     ensureMetaName('description', description);
@@ -63,13 +64,13 @@ export default function Seo() {
     ensureMeta('og:title', title);
     ensureMeta('og:description', description);
     ensureMeta('og:url', url);
-    ensureMeta('og:image', DEFAULT_OG_IMAGE);
+    ensureMeta('og:image', ogImage);
     ensureMeta('og:locale', OG_LOCALES[kitLang] ?? 'sv_SE');
 
     ensureMetaName('twitter:card', 'summary_large_image');
     ensureMetaName('twitter:title', title);
     ensureMetaName('twitter:description', description);
-    ensureMetaName('twitter:image', DEFAULT_OG_IMAGE);
+    ensureMetaName('twitter:image', ogImage);
   }, [pathname, t, kitLang]);
 
   return null;
