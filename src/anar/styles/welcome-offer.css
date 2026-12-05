@@ -5,7 +5,12 @@
    Kortet som bryggan gjort till en modal (`data-offer-modal`, satt av offerModal.ts) fyller nu hela skärmen med en mörk, suddig
    bakgrund, och biljetten ligger mitt i. Har gästen redan börjat använda bokningen göms kortet i stället (`data-offer-hold`).
    Den hopfällda fliken (`.offer-peek`, telefon) fälls ut av bryggan innan den hinner målas. Fliken `.offer-tab` (kvar när
-   erbjudandet bara ska visas en gång per besök och gästen bytt sida) är kitets egen och ligger kvar vid kanten. */
+   erbjudandet bara ska visas en gång per besök och gästen bytt sida) är kitets egen och ligger kvar vid kanten.
+
+   Biljetten är inte i sajtens mörka glasstil utan en ljus pappersbiljett (ägarens förebild 2026-12-05): kräm, röd stub och röd
+   knapp, mörk text och fonten Plus Jakarta Sans. Det är kitets egen biljett med kitets variabler satta på kortet (--surface,
+   --accent ...), så att kitets regler för stubben, hacken i kanten och fälten gäller och bara färgerna och fonten är våra. Glasets
+   regler för .offer-ticket, .offer-field input och .offer-submit (glass.css) tas bort här, bara inom rutan. */
 
 /* Mitt i bokningen: kortet (kitets eget hörnkort, eller fliken på telefon) skulle ligga över bokningen och bordsplanen. Det göms
    (display: none tar det också ur tangentbordsordningen och för skärmläsare) och finns kvar för kitet, som gör det till en flik
@@ -15,6 +20,24 @@ aside.offer-card[data-offer-hold] {
 }
 
 aside.offer-card[data-offer-modal] {
+  /* Biljettens färger och font (förebilden): kräm, röd, nästan svart text. Kontrast: text på krämen 15:1, dämpad text 6,5:1,
+     krämfärgad text på det röda 7,6:1, röd länk på krämen 7,6:1. */
+  --surface: #fdfaf6;
+  --fill: #f0ece9;
+  --ink: #1a120e;
+  --print: #1a120e;
+  --muted: #5f5a55;
+  --accent: #9e1d26;
+  --accent-hover: #86171f;
+  --accent-ink: #9e1d26;
+  --on-accent: #fdfaf6;
+  --focus: rgba(158, 29, 38, 0.32);
+  --success: #1f7a4a;
+  --danger-ink: #a1262d;
+  --offer-font: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* Kitets egna regler i biljetten läser --font */
+  --font: var(--offer-font);
+
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -28,6 +51,7 @@ aside.offer-card[data-offer-modal] {
   -webkit-backdrop-filter: blur(8px) saturate(1.15);
   backdrop-filter: blur(8px) saturate(1.15);
   filter: none;
+  font-family: var(--offer-font);
   animation: offer-modal-in 0.24s ease-out both;
 }
 
@@ -41,21 +65,48 @@ aside.offer-card[data-offer-modal]:focus {
   }
 }
 
-/* Biljetten mitt på skärmen. margin: auto (inte place-items) så att en hög biljett på en låg skärm går att rulla till toppen. */
+/* Biljetten mitt på skärmen. margin: auto (inte place-items) så att en hög biljett på en låg skärm går att rulla till toppen.
+   Ingen skugga: kitets hack i kanten är en mask som klipper bort en skugga, och den mörka bakgrunden skiljer krämen från sidan. */
 aside.offer-card[data-offer-modal] .offer-ticket {
-  --stub: 104px;
-  width: min(100%, 36rem);
+  --stub: 98px;
+  --notch: 9px;
+  width: min(100%, 31rem);
   margin: auto;
-  box-shadow: var(--glass-2-rim), 0 30px 80px -24px rgba(0, 0, 0, 0.85);
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--offer-font);
 }
 
-/* Större text än i hörnkortet: rutan har plats, och en ruta över hela skärmen ska vara lätt att läsa. */
+aside.offer-card[data-offer-modal] .offer-ticket :where(h2, p, span, label, input, button, small, a) {
+  font-family: var(--offer-font);
+}
+
+/* Stubben: röd med krämfärgad text. Hela vänstra sidan, hörnen rundade bara åt vänster. */
+aside.offer-card[data-offer-modal] .offer-stub {
+  border-radius: 16px 0 0 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 aside.offer-card[data-offer-modal] .offer-stub-percent {
-  font-size: 2.9rem;
+  font: 800 2.7rem/1 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: -0.02em;
 }
 
 aside.offer-card[data-offer-modal] .offer-stub-percent small {
-  font-size: 1.4rem;
+  font-size: 1.35rem;
+}
+
+aside.offer-card[data-offer-modal] .offer-stub-label {
+  font: 700 0.7rem/1 var(--offer-font);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  opacity: 0.92;
 }
 
 aside.offer-card[data-offer-modal] .offer-body {
@@ -66,42 +117,174 @@ aside.offer-card[data-offer-modal] .offer-body {
 aside.offer-card[data-offer-modal] .offer-form h2,
 aside.offer-card[data-offer-modal] .offer-done h2 {
   margin-inline-end: 38px;
-  font-size: clamp(1.35rem, 3.4vw, 1.75rem);
-  line-height: 1.2;
+  font: 700 clamp(1.2rem, 3vw, 1.4rem) / 1.2 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 aside.offer-card[data-offer-modal] .offer-text,
 aside.offer-card[data-offer-modal] .offer-done p {
   font-size: 1rem;
   line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Fältet: ljusgrå botten utan synlig kant, röd kant när det har fokus */
+aside.offer-card[data-offer-modal] .offer-field input {
+  min-height: 48px;
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: none;
+  color: var(--ink);
+  font: 400 1rem/1.4 var(--offer-font);
+}
+
+aside.offer-card[data-offer-modal] .offer-field input::placeholder {
+  color: #6b6661;
+  opacity: 1;
+}
+
+aside.offer-card[data-offer-modal] .offer-field input:hover {
+  background: #ebe6e2;
+}
+
+aside.offer-card[data-offer-modal] .offer-field input:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--focus);
 }
 
 aside.offer-card[data-offer-modal] .offer-consent {
   gap: 10px;
   font-size: 0.9rem;
+  color: var(--muted);
+}
+
+aside.offer-card[data-offer-modal] .offer-consent a,
+aside.offer-card[data-offer-modal] .offer-link-btn {
+  color: var(--accent-ink);
+}
+
+/* Rutan för samtycket: grå och rundad som i förebilden. Kanten (3,5:1 mot krämen) behövs för att den ska synas för alla. */
+aside.offer-card[data-offer-modal] .offer-consent input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border: 0;
+  border-radius: 6px;
+  background: #ddd9d3;
+  box-shadow: inset 0 0 0 1.5px #8c8680;
+}
+
+aside.offer-card[data-offer-modal] .offer-consent input:checked {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+aside.offer-card[data-offer-modal] .offer-consent input:checked::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+aside.offer-card[data-offer-modal] .offer-consent input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Knappen: röd pill med krämfärgad text, platt (som alla knappar på sajten) */
+aside.offer-card[data-offer-modal] .offer-submit {
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  font: 700 1rem/1 var(--offer-font);
+  font-stretch: normal;
+  letter-spacing: 0;
+  filter: none;
+}
+
+aside.offer-card[data-offer-modal] .offer-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: none;
+  filter: none;
+}
+
+aside.offer-card[data-offer-modal] .offer-submit:disabled {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+aside.offer-card[data-offer-modal] .offer-submit:focus-visible,
+aside.offer-card[data-offer-modal] .offer-close:focus-visible,
+aside.offer-card[data-offer-modal] .offer-link-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 aside.offer-card[data-offer-modal] .offer-terms {
   font-size: 0.82rem;
+  color: var(--muted);
 }
 
-/* Stängknappen: en tryckyta på minst 44 px, och synlig mot den mörka bakgrunden */
+aside.offer-card[data-offer-modal] .offer-error {
+  color: var(--danger-ink);
+}
+
+/* Stängknappen: en tryckyta på minst 44 px, mörk på krämen. z-index: 1 för att "Koden är på väg!" (kitets .offer-done, som har
+   en animation och därmed eget staplingsläge och ligger senare i sidan) inte ska ligga ovanpå knappen och ta trycket. */
 aside.offer-card[data-offer-modal] .offer-close {
   top: 12px;
   inset-inline-end: 12px;
+  z-index: 1;
   width: 44px;
   height: 44px;
-  color: rgba(255, 248, 242, 0.92);
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+  background: rgba(26, 18, 14, 0.06);
 }
 
 aside.offer-card[data-offer-modal] .offer-close:hover {
-  background: rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+  background: rgba(26, 18, 14, 0.12);
 }
 
 aside.offer-card[data-offer-modal] .offer-close svg {
   width: 18px;
   height: 18px;
+}
+
+/* Arabiska och persiska (höger till vänster): kitets biljett har ingen egen regel för det. Stubben hamnar till höger men kitets
+   hack i kanten (en mask) och stubbens rundade hörn är ritade från vänster, så de speglas här. E-postadressen är alltid
+   vänster till höger (annars visas "test@x.com" i fel ordning i ett höger-till-vänster-fält). */
+[dir='rtl'] aside.offer-card[data-offer-modal] .offer-ticket {
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+}
+
+[dir='rtl'] aside.offer-card[data-offer-modal] .offer-stub {
+  border-radius: 0 16px 16px 0;
+}
+
+aside.offer-card[data-offer-modal] .offer-field input {
+  direction: ltr;
 }
 
 /* Telefon: stubben smalare, och mindre luft. Kitets egna mått för telefon (74 px) räcker inte till den större texten. */
@@ -111,15 +294,19 @@ aside.offer-card[data-offer-modal] .offer-close svg {
   }
 
   aside.offer-card[data-offer-modal] .offer-ticket {
-    --stub: 76px;
+    --stub: 78px;
   }
 
   aside.offer-card[data-offer-modal] .offer-stub-percent {
-    font-size: 2.2rem;
+    font-size: 2.1rem;
   }
 
   aside.offer-card[data-offer-modal] .offer-stub-percent small {
     font-size: 1.05rem;
+  }
+
+  aside.offer-card[data-offer-modal] .offer-stub-label {
+    font-size: 0.62rem;
   }
 
   aside.offer-card[data-offer-modal] .offer-body {
