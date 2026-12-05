@@ -458,6 +458,42 @@ describe('App on SiteProvider', () => {
     expect(photos[0].style.getPropertyValue('--dish-photo-position')).toBe('30% 70%')
   })
 
+  it.each([
+    ['/meny', 'Burrata', 'Innehåller: Mjölk, Gluten'],
+    ['/dagens-lunch', 'Dagens fisk', 'Innehåller: Fisk, Soja'],
+    ['/kolgrill', 'Kebabspett', 'Innehåller: Selleri'],
+  ])("shows a dish's allergens from Booqy under it on %s, and nothing under a dish without any", async (path, dish, expected) => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const menu = {
+      items: [
+        { menuItemId: 'a', name: 'Burrata', description: 'Färsk ost.', price: 135, category: 'starters', imageKey: null, allergens: ['milk', 'gluten'] },
+        { menuItemId: 'b', name: 'Toast Skagen', description: 'Räkor.', price: 145, category: 'starters', imageKey: null, allergens: [] },
+        { menuItemId: 'c', name: 'Dagens fisk', description: 'Torsk.', price: 135, category: 'lunch', imageKey: null, allergens: ['fish', 'soy'] },
+        { menuItemId: 'd', name: 'Dagens vegetariska', description: 'Halloumi.', price: 125, category: 'lunch', imageKey: null },
+        { menuItemId: 'e', name: 'Kebabspett', description: 'Lamm.', price: 195, category: 'grill', imageKey: null, allergens: ['celery'] },
+        { menuItemId: 'f', name: 'Kebab natur', description: 'Kyckling.', price: 185, category: 'grill', imageKey: null, allergens: [] },
+      ],
+      categories: [
+        { categoryId: 'starters', name: 'Förrätter' },
+        { categoryId: 'lunch', name: 'Dagens lunch' },
+        { categoryId: 'grill', name: 'Kolgrill' },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/site-config')) return json(siteConfig())
+      if (url.includes('/menu')) return json(menu)
+      return json({ items: [] })
+    }))
+    // Bakgrunden på Dagens lunch frågar om reducerad rörelse; jsdom har ingen matchMedia
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+
+    const { container } = renderSite(path)
+
+    expect(await screen.findByText(dish)).toBeInTheDocument()
+    const lines = [...container.querySelectorAll('.menu-allergens')].map((p) => p.textContent)
+    expect(lines).toEqual([expected])
+  })
+
   it('an unknown or suspended restaurant shows a neutral page, nothing else', async () => {
     window.history.replaceState(null, '', '/?restaurang=nobody')
     vi.stubGlobal('fetch', vi.fn(async () => json({ error: 'not found' }, 404)))

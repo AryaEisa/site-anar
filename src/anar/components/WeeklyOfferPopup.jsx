@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { priceText, useBooqyMenu } from '../data/booqyMenu';
 import { useLanguage } from '../i18n/LanguageContext';
+import DishAllergens from './DishAllergens';
 import DishPhoto from './DishPhoto';
 import { dismissWeeklyOffer, isWeeklyOfferDismissed } from './weeklyOfferState';
 
@@ -94,6 +95,7 @@ export default function WeeklyOfferPopup() {
                   {price && <span className="weekly-offer-price">{price}</span>}
                 </h3>
                 {item.description && <p className="weekly-offer-desc">{item.description}</p>}
+                <DishAllergens item={item} />
               </div>
             </li>
           );

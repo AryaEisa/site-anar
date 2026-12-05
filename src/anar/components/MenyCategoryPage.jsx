@@ -4,6 +4,7 @@ import { SkelCard } from '@bookingsystemadvancedorg/site-kit';
 import { useLanguage } from '../i18n/LanguageContext';
 import { categoryIntro, descriptionParts, priceText, sectionsForPage, useBooqyMenu, varietyList } from '../data/booqyMenu';
 import DishPhoto from './DishPhoto';
+import DishAllergens from './DishAllergens';
 
 function MenyDish({ item }) {
   const price = priceText(item);
@@ -22,6 +23,7 @@ function MenyDish({ item }) {
             <li key={v}>{v}</li>
           ))}
         </ul>
+        <DishAllergens item={item} />
       </div>
     );
   }
@@ -38,6 +40,7 @@ function MenyDish({ item }) {
         </p>
       ))}
       {note && <p className="meny-dish-note">{note}</p>}
+      <DishAllergens item={item} />
     </article>
   );
 }
