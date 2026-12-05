@@ -221,7 +221,8 @@ html.nav-open .chip-rail,
 html.nav-open .order-mobile-bar,
 html.nav-open .hold-banner,
 html.nav-open .meny-filter,
-html.nav-open .offer-tab {
+html.nav-open .offer-tab,
+html.nav-open aside.offer-card[data-offer-collapsed] {
   visibility: hidden;
 }
 

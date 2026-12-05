@@ -321,3 +321,121 @@ aside.offer-card[data-offer-modal] .offer-field input {
     animation: none;
   }
 }
+
+/* Hopfälld till en cirkel (owner 2026-12-05): stänger gästen rutan utan att ta koden döljer bryggan biljetten (offerModal.ts,
+   `data-offer-collapsed`) och lägger en rund knapp med rabatten ("10 %") i kortet: nere till vänster, ett tryck öppnar rutan igen.
+   Kitets egen flik `.offer-tab` (kitet gör kortet till den när gästen byter sida utan att ha rört formuläret, en gång per besök) har
+   samma utseende och plats, så att det är en och samma cirkel. Till vänster (inte vid textens början) också på arabiska och
+   persiska: Veckans erbjudande ligger nere till höger, och sidan är aldrig speglad där.
+   Färgerna är biljettens (röd med krämfärgad text 7,6:1) och en krämfärgad kant 2 px som skiljer cirkeln från den mörka sidan:
+   knappar har ingen skugga (buttonCss.test.ts), så kanten gör jobbet. Cirkeln är 56 px (48 px på telefon), över 44 px.
+   `--offer-bubble-lift` skrivs av bryggan när Veckans erbjudande täcker hörnet (ett ark längst ned på telefon), så att cirkeln
+   ligger ovanför arket. z-index 40 som kitets flik: över Veckans erbjudande (36), under rutan (70) och telefonmenyn (46). */
+aside.offer-card[data-offer-collapsed] {
+  position: fixed;
+  inset: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  filter: none;
+  animation: none;
+  /* Kortet självt är bara en hållare: bara cirkeln tar emot tryck */
+  pointer-events: none;
+}
+
+aside.offer-card[data-offer-collapsed] > :not(.offer-bubble) {
+  display: none;
+}
+
+aside.offer-card:not([data-offer-collapsed]) > .offer-bubble {
+  display: none;
+}
+
+button.offer-bubble,
+button.offer-tab {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #fdfaf6;
+  border-radius: 50%;
+  background: #9e1d26;
+  color: #fdfaf6;
+  font: 800 15px/1 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: offer-bubble-in 0.28s ease-out both;
+  /* Lyft över Veckans erbjudande när det täcker hörnet (offerModal.ts skriver måttet): translate är en egen egenskap, så den
+     tonas utan att röra animationens transform (cirkeln glider alltså inte upp från rutans kant när den fälls ihop). */
+  translate: 0 calc(var(--offer-bubble-lift, 0px) * -1);
+  transition: translate 0.24s ease;
+}
+
+/* "10 %" är alltid i den ordningen: i höger-till-vänster-text (arabiska, persiska) flyttar procenttecknet annars till andra sidan
+   och det står "% 10". Gäller också kitets flik, vars text kitet skriver. */
+button.offer-bubble > span,
+button.offer-tab > span {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+button.offer-bubble:hover,
+button.offer-tab:hover {
+  background: #86171f;
+}
+
+button.offer-bubble:focus-visible,
+button.offer-tab:focus-visible {
+  outline: 3px solid #fdfaf6;
+  outline-offset: 3px;
+}
+
+/* Kitets flik ligger utanför kortet och har sin egen plats (vid kanten till höger): den flyttas till cirkelns */
+button.offer-tab {
+  position: fixed;
+  inset: auto;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+}
+
+@keyframes offer-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (max-width: 640px) {
+  button.offer-bubble,
+  button.offer-tab {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.offer-bubble,
+  button.offer-tab,
+  aside.offer-card[data-offer-collapsed] {
+    animation: none;
+    transition: none;
+  }
+}
