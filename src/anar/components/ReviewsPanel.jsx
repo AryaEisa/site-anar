@@ -1,4 +1,4 @@
-import googleLogo from '../images/Google.png';
+import googleLogo from '../images/Google.webp';
 import foodoraLogo from '../images/Foodora.png';
 import { useLanguage } from '../i18n/LanguageContext';
 

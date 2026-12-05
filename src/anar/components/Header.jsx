@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSite } from '@bookingsystemadvancedorg/site-kit';
-import logoImg from '../images/logo.png';
+import logoImg from '../images/logo.webp';
 import OpeningHoursDropdown from './OpeningHoursDropdown';
 import OpeningHoursModal from './OpeningHoursModal';
 import LanguageSwitcher from './LanguageSwitcher';

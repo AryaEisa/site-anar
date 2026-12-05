@@ -5,7 +5,7 @@ import { useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-import logoImg from '../images/logo.png';
+import logoImg from '../images/logo.webp';
 import 'leaflet/dist/leaflet.css';
 import { ANAR, PARKING_LOTS } from '../data/parkingData';
 
