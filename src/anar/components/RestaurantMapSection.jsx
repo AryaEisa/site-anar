@@ -1,7 +1,15 @@
+import { useEffect, useRef, useState } from 'react';
 import { useLocationInfo } from '@bookingsystemadvancedorg/site-kit';
 import { useLanguage } from '../i18n/LanguageContext';
 
-/** Hitta hit: adressen kommer från platsen i Booqy (gata, sedan postnummer och ort). */
+/**
+ * Hitta hit: adressen kommer från platsen i Booqy (gata, sedan postnummer och ort).
+ *
+ * Googles karta hämtas först när gästen trycker på "Visa kartan" (owner 2026-12-06, integritetsgranskningen): en inbäddad
+ * Google-karta kontaktar Google (och kan sätta kakor) så fort den laddas, och kitets Cookies-sida lovar att sajten inte har några
+ * tredjepartstjänster och därför ingen kakbanner. Innan trycket skickas ingenting till Google. Valet sparas inte någonstans:
+ * en ny sidladdning visar knappen igen.
+ */
 export default function RestaurantMapSection() {
   const { t } = useLanguage();
   const { address } = useLocationInfo();
@@ -11,6 +19,14 @@ export default function RestaurantMapSection() {
   const query = encodeURIComponent([name, address].filter(Boolean).join(', '));
   const MAPS_EMBED = `https://maps.google.com/maps?q=${query}&z=16&output=embed&iwloc=near`;
   const MAPS_NAV = `https://www.google.com/maps/dir/?api=1&destination=${query}`;
+  const [shown, setShown] = useState(false);
+  const frame = useRef(null);
+  const pressed = useRef(false);
+
+  // Knappen försvinner när kartan visas: fokus går till kartan (tangentbordet och skärmläsaren behåller var de är).
+  useEffect(() => {
+    if (shown && pressed.current) frame.current?.focus({ preventScroll: true });
+  }, [shown]);
 
   return (
     <section className="home-map" aria-labelledby="home-map-heading">
@@ -27,14 +43,30 @@ export default function RestaurantMapSection() {
           </span>
         </p>
 
-        <div className="home-map-frame">
-          <iframe
-            title={t('map.iframeTitle')}
-            className="home-map-iframe"
-            src={MAPS_EMBED}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
+        <div className={`home-map-frame${shown ? '' : ' home-map-frame--idle'}`}>
+          {shown ? (
+            <iframe
+              ref={frame}
+              title={t('map.iframeTitle')}
+              className="home-map-iframe"
+              src={MAPS_EMBED}
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <div className="home-map-idle">
+              <p className="home-map-idle-note">{t('map.loadNote')}</p>
+              <button
+                type="button"
+                className="home-map-load"
+                onClick={() => {
+                  pressed.current = true;
+                  setShown(true);
+                }}
+              >
+                {t('map.load')}
+              </button>
+            </div>
+          )}
         </div>
 
         <a className="home-map-nav" href={MAPS_NAV} target="_blank" rel="noopener noreferrer">

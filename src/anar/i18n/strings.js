@@ -84,6 +84,9 @@ export const STRINGS = {
   'map.name': 'ANAR Restaurang & Bar',
   'map.iframeTitle': 'Karta: ANAR Restaurang & Bar',
   'map.navigate': 'Navigera hit',
+  // Varje text är en enda mening i en enda textnod, så att översättaren tar den hel.
+  'map.loadNote': 'Kartan hämtas från Google Maps. När du visar den kontaktar din webbläsare Google.',
+  'map.load': 'Visa kartan',
 
   'reviews.title': 'Omdömen',
   'reviews.scoreGoogle': '4,6 av 5 på Google',
