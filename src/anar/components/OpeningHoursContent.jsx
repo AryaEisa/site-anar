@@ -1,31 +1,18 @@
 import { useId, useState } from 'react';
-import { useLocationInfo, useSite } from '@bookingsystemadvancedorg/site-kit';
-import { restaurantRows } from '../data/openingHours';
+import { useHoursSections } from '../hooks/useHoursSections';
 import { useLanguage } from '../i18n/LanguageContext';
 
 /**
- * Bara det som finns i Booqy: platsens veckotider som restaurangen har skrivit in
- * dem (data/openingHours.js) och de avvikande dagarna (stängt, andra tider, ingen
- * onlinebokning, de närmaste 60 dagarna). Inga egna tider: Booqy har inga separata
- * lunch-, middags- eller avhämtningstider.
- */
-function useHoursSections() {
-  const { location } = useSite();
-  const { specialDays } = useLocationInfo();
-  return [
-    { id: 'restaurant', rows: restaurantRows(location.businessHours) },
-    ...(specialDays.length
-      ? [{ id: 'special', rows: specialDays.map((d) => ({ dayKey: d.date, label: d.label, hours: d.text })) }]
-      : []),
-  ];
-}
-
-/**
- * Tre lägen:
+ * Tre lägen, och alla anpassar sig efter hur många listor det finns (useHoursSections: veckotiderna,
+ * plus avvikande dagar när Booqy har några):
  *  - standard: en <details> per lista (den första öppen)
  *  - staticSections: alla listor synliga med rubrik (rutan på dator)
  *  - accordion: en rubrik per lista som öppnar den, och högst en öppen åt gången
  *    (öppettiderna längst ned på mobil)
+ *
+ * Finns det bara en lista (inga avvikande dagar) behövs ingen rubrik och inget dragspel: rubriken
+ * "Öppettider" står redan ovanför, så tiderna visas direkt. Rotens `data-sections` är antalet listor,
+ * för CSS:en (rutan på dator går från två kolumner till en).
  *
  * @param {{ className?: string, sectionIds?: string[] | null, allSectionsOpen?: boolean,
  *   staticSections?: boolean, accordion?: boolean }} props
@@ -46,9 +33,11 @@ export default function OpeningHoursContent({
     sectionIds && sectionIds.length > 0
       ? sectionIds.map((id) => all.find((s) => s.id === id)).filter(Boolean)
       : all;
+  const single = sections.length === 1;
+  const rootProps = { 'data-sections': sections.length };
 
   const tableFor = (section) => (
-    <table className="opening-hours-table">
+    <table className="opening-hours-table" aria-label={t(`hours.sections.${section.id}`)}>
       <tbody>
         {section.rows.map((row) => (
           <tr key={`${section.id}-${row.dayKey}`}>
@@ -60,10 +49,34 @@ export default function OpeningHoursContent({
     </table>
   );
 
+  const rowsFor = (section) => (
+    <dl className="opening-hours-acc-list">
+      {section.rows.map((row) => (
+        <div className="opening-hours-acc-row" key={`${section.id}-${row.dayKey}`}>
+          <dt>{row.label ?? t(`days.${row.dayKey}`)}</dt>
+          <dd>{row.closed ? t('hours.closed') : <span dir="ltr">{row.hours}</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
   if (accordion) {
     return (
-      <div className={`opening-hours opening-hours--accordion ${className}`.trim()}>
+      <div className={`opening-hours opening-hours--accordion ${className}`.trim()} {...rootProps}>
         {sections.map((section) => {
+          // En enda lista: inget dragspel, tiderna står direkt (rubriken "Öppettider" finns redan ovanför).
+          if (single) {
+            return (
+              <div
+                key={section.id}
+                className="opening-hours-acc opening-hours-acc--plain"
+                role="group"
+                aria-label={t(`hours.sections.${section.id}`)}
+              >
+                {rowsFor(section)}
+              </div>
+            );
+          }
           const open = openId === section.id;
           const buttonId = `${baseId}-${section.id}-button`;
           const panelId = `${baseId}-${section.id}-panel`;
@@ -82,16 +95,7 @@ export default function OpeningHoursContent({
                 </button>
               </h3>
               <div className="opening-hours-acc-panel" id={panelId} role="region" aria-labelledby={buttonId}>
-                <div className="opening-hours-acc-inner">
-                  <dl className="opening-hours-acc-list">
-                    {section.rows.map((row) => (
-                      <div className="opening-hours-acc-row" key={`${section.id}-${row.dayKey}`}>
-                        <dt>{row.label ?? t(`days.${row.dayKey}`)}</dt>
-                        <dd>{row.closed ? t('hours.closed') : <span dir="ltr">{row.hours}</span>}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                <div className="opening-hours-acc-inner">{rowsFor(section)}</div>
               </div>
             </div>
           );
@@ -101,9 +105,16 @@ export default function OpeningHoursContent({
   }
 
   return (
-    <div className={`opening-hours ${className}`.trim()}>
-      {sections.map((section, i) =>
-        staticSections ? (
+    <div className={`opening-hours ${className}`.trim()} {...rootProps}>
+      {sections.map((section, i) => {
+        if (single) {
+          return (
+            <div key={section.id} className="opening-hours-section opening-hours-section--plain">
+              {tableFor(section)}
+            </div>
+          );
+        }
+        return staticSections ? (
           <div
             key={section.id}
             className="opening-hours-section opening-hours-section--static"
@@ -124,8 +135,8 @@ export default function OpeningHoursContent({
             </summary>
             {tableFor(section)}
           </details>
-        )
-      )}
+        );
+      })}
     </div>
   );
 }

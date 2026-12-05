@@ -376,9 +376,10 @@ describe('App on SiteProvider', () => {
     await screen.findAllByRole('link', { name: 'Meny' })
     const footer = screen.getByRole('contentinfo')
     const nav = within(footer).getByRole('navigation', { name: 'Snabblänkar och öppettider' })
-    // Först öppettiderna (ett dragspel), sedan länkarna under dem.
+    // Först öppettiderna, sedan länkarna under dem. Utan avvikande dagar finns en enda lista: den står direkt, inget dragspel att öppna.
     expect([...nav.children].map((c) => c.className)).toEqual(['mobile-pre-footer-hours', 'mobile-pre-footer-links'])
-    expect(within(nav).getByRole('button', { name: 'ANAR Restaurang & Bar' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(nav).queryByRole('button', { name: 'ANAR Restaurang & Bar' })).not.toBeInTheDocument()
+    expect(within(nav).getByRole('group', { name: 'ANAR Restaurang & Bar' })).toHaveTextContent('lördag')
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Meny', 'Drinkmeny', 'Vår historia', 'Parkering', 'Kontakt'])
   })
 
