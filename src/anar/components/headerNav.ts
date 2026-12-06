@@ -13,7 +13,7 @@
  * dessa två, avrundat uppåt. Ordningen är oförändrad (vänster läses först),
  * så panelen på telefon, som listar vänster och sedan höger, är densamma.
  *
- * 4 länkar (Meny, Dagens lunch, Catering, Parkering):            3 + 1
+ * 4 länkar (Meny, Lunch buffe, Catering, Parkering):            3 + 1
  * 5 länkar (och Presentkort eller Evenemang):                    4 + 1
  * 6 länkar (och båda, så på dev-planen):                         4 + 2
  */

@@ -6,7 +6,7 @@ import { useMenuList } from '@bookingsystemadvancedorg/site-kit';
  * useMenuList). Restaurangen lägger in allt i Booqy admin; varje kategori
  * hamnar på en av sajtens sidor efter sitt namn:
  *
- * - "Dagens lunch: ..." (eller namn med "lunch")  -> Dagens lunch
+ * - "Dagens lunch Buffe", "Lunch buffe" (namn med "lunch") -> Lunch buffe (sidan /dagens-lunch)
  * - "Kolgrill", "Kabab ..."                        -> Kolgrill
  * - Drinkar, vin, mousserande, shots, öl och cider -> Drinkmeny
  * - allt annat                                     -> Meny (a la carte)
@@ -32,9 +32,18 @@ export function sectionsForPage(sections, page) {
   return sections.filter((s) => s.page === page);
 }
 
-/** Rubriken utan "Dagens lunch:" framför (på lunchsidan står det redan överst). */
+/**
+ * Rubriken utan "Dagens lunch" eller "Lunch" framför (på lunchsidan står "Lunch buffe" redan överst):
+ * "Dagens lunch Buffe" och "Lunch buffe" blir "Buffe", "Dagens lunch: Kabab" blir "Kabab".
+ */
 export function lunchTitle(name = '') {
-  return name.replace(/^\s*dagens\s+lunch\s*[:-]?\s*/i, '').trim() || name;
+  const rest = name.replace(/^\s*(dagens\s+)?lunch\b\s*[:-]?\s*/i, '').trim();
+  return rest ? rest.charAt(0).toLocaleUpperCase('sv') + rest.slice(1) : name;
+}
+
+/** Lunchkategorin ("Dagens lunch Buffe", "Lunch buffe"): visas på lunchsidan men går inte att beställa för avhämtning. */
+export function isLunchCategory(name = '') {
+  return pageOfCategory(name) === 'dagens';
 }
 
 /** Priser för en rätt: grundpriset, plus ett per tillval med pris i den första prisgruppen. */

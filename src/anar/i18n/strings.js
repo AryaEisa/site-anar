@@ -5,12 +5,11 @@ export const STRINGS = {
   'menu.error': 'Menyn kunde inte hämtas just nu. Försök igen om en stund eller ring oss.',
   'menu.empty': 'Menyn läggs upp inom kort.',
   'menu.retry': 'Försök igen',
-  'menu.sharedPrice': 'Gäller samtliga rätter nedan utom där annat pris anges.',
   'meta.brand': 'ANAR Restaurang & Bar',
   'pageTitle.home': 'ANAR Restaurang & Bar',
   'pageTitle.meny': 'Meny - ANAR Restaurang & Bar',
   'pageTitle.drinkmeny': 'Drinkmeny - ANAR Restaurang & Bar',
-  'pageTitle.dagens': 'Dagens lunch - ANAR Restaurang & Bar',
+  'pageTitle.dagens': 'Lunch buffe - ANAR Restaurang & Bar',
   'pageTitle.kolgrill': 'Kolgrill - ANAR Restaurang & Bar',
   'pageTitle.historia': 'Vår historia - ANAR Restaurang & Bar',
   'pageTitle.parkering': 'Parkering - ANAR Restaurang & Bar',
@@ -23,7 +22,7 @@ export const STRINGS = {
   'meta.desc.meny':
     'A la carte-meny med persiska och afghanska rätter. Se kategorier och priser på ANAR Restaurang & Bar, Linköping.',
   'meta.desc.drinkmeny': 'Cocktails, vin och öl. Drinkmeny på ANAR Restaurang & Bar i Linköping.',
-  'meta.desc.dagens': 'Dagens lunch i Linköping - uppdaterad lunchmeny på ANAR Restaurang & Bar.',
+  'meta.desc.dagens': 'Lunch buffe i Linköping, tisdag till fredag kl 11-15 på ANAR Restaurang & Bar.',
   'meta.desc.kolgrill': 'Kolgrill och grillrätter från ANAR Restaurang & Bar, Linköping.',
   'meta.desc.historia': 'Läs om ANAR Restaurang & Bar - vår historia och vision i Linköping.',
   'meta.desc.parkering': 'Parkering nära Anar på Djurgårdsgatan - karta och gångavstånd i Linköping.',
@@ -33,7 +32,7 @@ export const STRINGS = {
 
   'nav.meny': 'Meny',
   'nav.drinkmeny': 'Drinkmeny',
-  'nav.dagensLunch': 'Dagens lunch',
+  'nav.dagensLunch': 'Lunch buffe',
   'nav.catering': 'Catering',
   'nav.historia': 'Vår historia',
   'nav.parkering': 'Parkering',
@@ -120,9 +119,9 @@ export const STRINGS = {
   'drink.filterAria': 'Drinkkategorier',
   'drink.closeSheetAria': 'Stäng kategorival',
 
-  'dagens.title': 'Dagens lunch',
+  'dagens.title': 'Lunch buffe',
   'dagens.kicker': 'Dagens erbjudande',
-  'dagens.hours': 'Vardagar kl 11-14:30',
+  'dagens.hours': 'Tisdag-fredag kl 11-15',
   'dagens.included': 'Ingår dryck, kakor, te, kaffe och soppa.',
   'dagens.grillSub': 'Kolgrill',
 
