@@ -13,6 +13,7 @@ import HistoriaPage from './anar/pages/HistoriaPage'
 import KontaktPage from './anar/pages/KontaktPage'
 import BestallHemPage from './anar/pages/BestallHemPage'
 import CateringPage from './anar/pages/CateringPage'
+import HideLunchFromOrder from './anar/components/HideLunchFromOrder'
 
 // Flödena hämtas först när gästen öppnar dem (Anars egna sidor och startsidan
 // är med från början); SiteLayout visar ett skelett under tiden.
@@ -104,11 +105,20 @@ function App() {
   )
 }
 
-/** /bestall: en gammal QR-kod från ett bord leder till kassan; annars avhämtning (med beställning i planen). */
+/**
+ * /bestall: en gammal QR-kod från ett bord leder till kassan; annars avhämtning (med beställning i planen), utan
+ * Lunch buffe, som inte går att beställa för avhämtning (HideLunchFromOrder).
+ */
 function Bestall({ order, kassan }: { order: ReactNode; kassan: ReactNode }) {
   const { search } = useLocation()
   if (isTableQrLink(search)) return kassan
-  return order ?? <Navigate to="/" replace />
+  if (!order) return <Navigate to="/" replace />
+  return (
+    <>
+      {order}
+      <HideLunchFromOrder />
+    </>
+  )
 }
 
 export default App

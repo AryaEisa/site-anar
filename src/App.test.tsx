@@ -196,7 +196,7 @@ describe('App on SiteProvider', () => {
       await new Promise((r) => setTimeout(r, 100))
       expect(within(header).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
       expect(within(drawer).queryByRole('link', { name: 'Evenemang', hidden: true }), label).not.toBeInTheDocument()
-      for (const name of ['Meny', 'Dagens lunch', 'Catering', 'Presentkort', 'Parkering']) {
+      for (const name of ['Meny', 'Lunch buffe', 'Catering', 'Presentkort', 'Parkering']) {
         expect(within(header).getByRole('link', { name, hidden: true }), label).toBeInTheDocument()
       }
       view.unmount()
@@ -247,7 +247,7 @@ describe('App on SiteProvider', () => {
       expect(within(drawer).queryByRole('link', { name, hidden: true })).not.toBeInTheDocument()
     }
     // det som är kvar finns i både raden och panelen
-    for (const name of ['Meny', 'Dagens lunch', 'Catering', 'Presentkort', 'Evenemang', 'Parkering']) {
+    for (const name of ['Meny', 'Lunch buffe', 'Catering', 'Presentkort', 'Evenemang', 'Parkering']) {
       expect(within(header).getByRole('link', { name, hidden: true })).toBeInTheDocument()
       expect(within(drawer).getByRole('link', { name, hidden: true })).toBeInTheDocument()
     }
@@ -498,6 +498,34 @@ describe('App on SiteProvider', () => {
     expect(await screen.findByText(dish)).toBeInTheDocument()
     const lines = [...container.querySelectorAll('.menu-allergens')].map((p) => p.textContent)
     expect(lines).toEqual([expected])
+  })
+
+  it('names the lunch page Lunch buffe, says Tisdag-fredag kl 11-15, and no longer says that the price covers all dishes', async () => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const menu = {
+      items: [
+        { menuItemId: 'a', name: 'Dagens fisk', description: 'Torsk.', price: 135, category: 'lunch', imageKey: null },
+        { menuItemId: 'b', name: 'Dagens kött', description: 'Lamm.', price: 135, category: 'lunch', imageKey: null },
+      ],
+      categories: [{ categoryId: 'lunch', name: 'Dagens lunch Buffe' }],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/site-config')) return json(siteConfig())
+      if (url.includes('/menu')) return json(menu)
+      return json({ items: [] })
+    }))
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+
+    renderSite('/dagens-lunch')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lunch buffe' })).toBeInTheDocument()
+    expect(screen.getByText('Tisdag-fredag kl 11-15')).toBeInTheDocument()
+    expect(screen.queryByText(/Vardagar/)).not.toBeInTheDocument()
+    expect(await screen.findByText('Dagens fisk')).toBeInTheDocument()
+    // priset visas som förut, men meningen om vad priset gäller är borta
+    expect(screen.getByText('135 kr')).toBeInTheDocument()
+    expect(screen.queryByText(/Gäller samtliga rätter/)).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Buffe' })).toBeInTheDocument()
   })
 
   it('an unknown or suspended restaurant shows a neutral page, nothing else', async () => {

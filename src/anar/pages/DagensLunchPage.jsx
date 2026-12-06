@@ -19,8 +19,8 @@ function sharedPrice(items) {
 }
 
 /**
- * Dagens lunch: en panel per lunchkategori i Booqy ("Dagens lunch: ...",
- * data/booqyMenu.js). Lunchtiden och vad som ingår är Anars fasta text.
+ * Lunch buffe (sidan på /dagens-lunch): en panel per lunchkategori i Booqy ("Dagens lunch Buffe", "Lunch buffe",
+ * "Dagens lunch: ...", data/booqyMenu.js). Lunchtiden (tisdag-fredag kl 11-15) och vad som ingår är Anars fasta text.
  */
 export default function DagensLunchPage() {
   const { t } = useLanguage();
@@ -79,11 +79,6 @@ export default function DagensLunchPage() {
               </h2>
               {shared !== null && <span className="dagens-price-tag">{shared} kr</span>}
             </div>
-            {shared !== null && (
-              <p className="dagens-panel-note">
-                {t('menu.sharedPrice')}
-              </p>
-            )}
             <div className="dagens-dishes">
               {sec.items.map((d) => {
                 const prices = priceList(d);
