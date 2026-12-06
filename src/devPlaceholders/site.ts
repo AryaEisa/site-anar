@@ -33,25 +33,3 @@ export const LOCATION = {
 
 /** Menyn när platsen saknar en (Anars meny i Booqys form). */
 export const MENU: { items: unknown[]; categories: unknown[] } = menu
-
-/**
- * Välkomsterbjudandet när platsen inte har något påslaget i Booqy Admin (GET /m/offer svarar `{ "offer": null }`), i Booqys
- * form (kitets `Offer`). Bara i dev (offer.ts): prod visar aldrig ett exempelerbjudande, för det skulle lova gästerna en
- * rabatt som backenden inte ger. Visas efter 4 sekunder eller när gästen rullat en fjärdedel, på alla sidor utom bokning,
- * beställning och kassa, och även på telefon, så att utseendet går att bedöma.
- */
-export const OFFER = {
-  percent: 10,
-  minOrderOre: 0,
-  validDays: 30,
-  headline: '10 % på din nästa beställning',
-  text: 'Lämna din e-post så skickar vi rabattkoden direkt. Du får våra erbjudanden och kan avsluta när du vill.',
-  buttonLabel: 'Skicka min rabattkod',
-  imageUrl: null,
-  dishName: null,
-  delaySeconds: 4,
-  scrollPercent: 25,
-  pages: 'all',
-  frequency: 'visit',
-  showOnMobile: true,
-}
