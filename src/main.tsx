@@ -43,7 +43,11 @@ configureSiteKit({
 // kommer inte med i bygget (src/devPlaceholders/bundle.test.ts).
 const ready: Promise<unknown> =
   import.meta.env.VITE_BOOQY_PLACEHOLDERS === 'true'
-    ? import('./devPlaceholders').then((m) => m.startPlaceholders(apiBaseUrl))
+    ? import('./devPlaceholders')
+        .then((m) => m.startPlaceholders(apiBaseUrl))
+        // Välkomsterbjudandet som exempel medan det inte är påslaget i Booqy Admin (devPlaceholders/offer.ts).
+        .then(() => import('./devPlaceholders/offer'))
+        .then((m) => m.startOfferPlaceholder(apiBaseUrl))
     : Promise.resolve()
 
 void ready
