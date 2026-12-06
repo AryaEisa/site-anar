@@ -1,8 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { WithSite, siteConfig } from '@bookingsystemadvancedorg/site-kit/testing'
 import RestaurantMapSection from './RestaurantMapSection'
+import { clearCookieChoice, saveCookieChoice } from '../lib/cookieChoice'
+
+beforeEach(() => {
+  window.localStorage.clear()
+  clearCookieChoice()
+})
 
 function renderMap() {
   const cfg = siteConfig()
@@ -48,13 +55,46 @@ describe('RestaurantMapSection: Googles karta hämtas först när gästen ber om
     expect(screen.queryByRole('button', { name: 'Visa kartan' })).not.toBeInTheDocument()
   })
 
-  it('remembers nothing: a new render shows the button again', async () => {
+  it('remembers nothing from the press: a new render shows the button again', async () => {
     const user = userEvent.setup()
     const first = renderMap()
     await user.click(screen.getByRole('button', { name: 'Visa kartan' }))
     first.unmount()
     const second = renderMap()
     expect(second.container.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Visa kartan' })).toBeInTheDocument()
+    expect(window.localStorage.length).toBe(0)
+  })
+})
+
+describe('RestaurantMapSection: svaret i cookie-rutan', () => {
+  it('shows the map at once when the guest has pressed Godkänn, without the button, and does not take the focus', () => {
+    saveCookieChoice('accepted')
+    const { container } = renderMap()
+    const frame = container.querySelector('iframe')!
+    expect(frame).not.toBeNull()
+    expect(frame.getAttribute('src')).toContain('output=embed')
+    expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer')
+    expect(screen.queryByRole('button', { name: 'Visa kartan' })).not.toBeInTheDocument()
+    expect(frame).not.toHaveFocus()
+  })
+
+  it('keeps the map behind the button after Avböj, and still lets the guest show it once', async () => {
+    const user = userEvent.setup()
+    saveCookieChoice('declined')
+    const { container } = renderMap()
+    expect(container.querySelector('iframe')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Visa kartan' }))
+    expect(container.querySelector('iframe')).not.toBeNull()
+  })
+
+  it('follows the answer while the page is open: Godkänn shows the map, and a new answer of Avböj hides it again', () => {
+    const { container } = renderMap()
+    expect(container.querySelector('iframe')).toBeNull()
+    act(() => saveCookieChoice('accepted'))
+    expect(container.querySelector('iframe')).not.toBeNull()
+    act(() => saveCookieChoice('declined'))
+    expect(container.querySelector('iframe')).toBeNull()
     expect(screen.getByRole('button', { name: 'Visa kartan' })).toBeInTheDocument()
   })
 })

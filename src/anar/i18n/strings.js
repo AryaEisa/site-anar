@@ -84,6 +84,20 @@ export const STRINGS = {
   'map.loadNote': 'Kartan hämtas från Google Maps. När du visar den kontaktar din webbläsare Google.',
   'map.load': 'Visa kartan',
 
+  // Cookie-rutan (CookieBanner.jsx) och valet i Cookies-rutan (CookieChoiceNote.jsx). Varje text är en enda textnod.
+  'cookie.title': 'Cookies',
+  'cookie.text':
+    'Webbplatsen sparar bara det som behövs för att boka och beställa. Kartan på startsidan kommer från Google Maps: godkänner du visas den direkt, och då kontaktar din webbläsare Google, som kan sätta egna cookies.',
+  'cookie.more': 'Läs mer om cookies',
+  'cookie.accept': 'Godkänn',
+  'cookie.decline': 'Avböj',
+  'cookie.note.title': 'Kartan från Google Maps',
+  'cookie.note.text':
+    'Ett undantag från texten nedan: kartan på startsidan kommer från Google Maps. Den hämtas bara om du godkänner här eller trycker på Visa kartan, och då kontaktar din webbläsare Google, som kan sätta egna cookies. Därför frågar webbplatsen om ditt samtycke till just kartan.',
+  'cookie.note.accepted': 'Ditt val: godkänt.',
+  'cookie.note.declined': 'Ditt val: avböjt.',
+  'cookie.note.none': 'Du har inte valt än.',
+
   'reviews.title': 'Omdömen',
   'reviews.scoreGoogle': '4,6 av 5 på Google',
   'reviews.scoreFoodora': '4,5 av 5 på foodora',

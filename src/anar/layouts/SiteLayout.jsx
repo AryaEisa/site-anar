@@ -8,6 +8,7 @@ import bgBestall from '../images/delivery/delivery_background-3840.webp';
 import bgBestallSmall from '../images/delivery/delivery_background-1920.webp';
 import { bgSet } from '../data/backgrounds';
 import BackgroundLayers from '../components/BackgroundLayers';
+import CookieBanner from '../components/CookieBanner';
 import DrinkMenyBackground from '../components/DrinkMenyBackground';
 import DagensLunchBackground from '../components/DagensLunchBackground';
 import Header from '../components/Header';
@@ -120,6 +121,7 @@ export default function SiteLayout() {
       <div className="landing-scrim" aria-hidden="true" />
 
       <div className="landing-content">
+        <CookieBanner />
         <Header />
         <OrderBar />
         <Suspense fallback={<SkelCard label="Hämtar sidan" />}>

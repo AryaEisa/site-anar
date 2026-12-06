@@ -7,6 +7,7 @@ import martianUrl from './assets/fonts/martian-mono.woff2?url'
 import App from './App'
 import { Canonical } from './shared/Canonical'
 import { installDefault2dView } from './anar/kitBridge/floorView'
+import { registerCookieChoiceInKitList } from './anar/lib/cookieChoiceList'
 import '@fontsource/outfit/300.css'
 import '@fontsource/outfit/400.css'
 import '@fontsource/outfit/500.css'
@@ -26,6 +27,9 @@ const apiBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined
 
 // Planritningen börjar i 2D, 3D är ett val (kitet startar i 3D, src/anar/kitBridge/README.md).
 installDefault2dView()
+
+// Cookie-rutans svar och Googles karta står i kitets lista över det som sparas, som Cookies-sidan ritar.
+registerCookieChoiceInKitList()
 
 configureSiteKit({
   apiBaseUrl,
