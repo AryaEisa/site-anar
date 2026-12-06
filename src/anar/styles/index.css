@@ -19,6 +19,7 @@
 @import './bestall-hem.css';
 @import './catering.css';
 @import './dish-photo.css';
+@import './dish-allergens.css';
 @import "./kit.css";
 @import './glass.css';
 @import './plan-labels.css';
@@ -30,6 +31,7 @@
 @import './order-chips.css';
 @import './legal-dialog.css';
 @import './weekly-offer.css';
+@import './cookie-banner.css';
 @import './welcome-offer.css';
 @import './touch.css';
 @import './stable.css';

@@ -84,11 +84,14 @@ export function useBooqyMenu() {
   return { configured, loading, error, retry, sections };
 }
 
-/** Kort fast introtext från designen för kategorier med det namnet (Booqy har ingen kategoritext). */
+/**
+ * Kort fast introtext från designen för kategorier med det namnet (Booqy har ingen kategoritext).
+ * Inga priser i texterna: ett pris ska komma från Booqy (en rad med "för 150 kr" gick inte att ändra
+ * utan en ny version av sajten och fick stå kvar när priset ändrades).
+ */
 export const CATEGORY_INTROS = {
   förrätter: [
     'Våra förrätter är baserade på gamla recept från olika delar av Iran. Med färska örter, aubergine, vitlök, yoghurt och persiska smaksättningar bjuder vi på rätter som passar både nyfikna och vana matälskare. Serveras alltid med traditionellt persiskt bröd - sangak.',
-    '( Det går även att beställa som huvudrätt för 150 kr.)',
   ],
   'helgens kulinariska urval': [
     'Omsorgsfullt komponerade helgrätter som balanserar tradition och modern elegans - skapade för en raffinerad helgupplevelse.',

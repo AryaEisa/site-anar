@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import DishAllergens from '../components/DishAllergens';
 import DishPhoto from '../components/DishPhoto';
 import { MenuState } from '../components/MenyCategoryPage';
 import { lunchTitle, priceList, priceText, useBooqyMenu } from '../data/booqyMenu';
@@ -95,6 +96,7 @@ export default function DagensLunchPage() {
                       {own && priceText(d) && ` - ${priceText(d)}`}
                     </h3>
                     {d.description && <p className="dagens-dish-text">{d.description}</p>}
+                    <DishAllergens item={d} />
                   </article>
                 );
               })}

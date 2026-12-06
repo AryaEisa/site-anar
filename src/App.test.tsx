@@ -376,9 +376,10 @@ describe('App on SiteProvider', () => {
     await screen.findAllByRole('link', { name: 'Meny' })
     const footer = screen.getByRole('contentinfo')
     const nav = within(footer).getByRole('navigation', { name: 'Snabblänkar och öppettider' })
-    // Först öppettiderna (ett dragspel), sedan länkarna under dem.
+    // Först öppettiderna, sedan länkarna under dem. Utan avvikande dagar finns en enda lista: den står direkt, inget dragspel att öppna.
     expect([...nav.children].map((c) => c.className)).toEqual(['mobile-pre-footer-hours', 'mobile-pre-footer-links'])
-    expect(within(nav).getByRole('button', { name: 'ANAR Restaurang & Bar' })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(nav).queryByRole('button', { name: 'ANAR Restaurang & Bar' })).not.toBeInTheDocument()
+    expect(within(nav).getByRole('group', { name: 'ANAR Restaurang & Bar' })).toHaveTextContent('lördag')
     expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Meny', 'Drinkmeny', 'Vår historia', 'Parkering', 'Kontakt'])
   })
 
@@ -430,6 +431,12 @@ describe('App on SiteProvider', () => {
     expect(panel.lastElementChild).toHaveTextContent('Drivs av')
     expect(within(panel).getByTitle('Booqy')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Drivs av')
+    // Märket är en länk till booqy.se i en ny flik (gästen kan ha en bokning på gång i panelen), utan referrer och opener.
+    const link = within(panel).getByRole('link', { name: 'Booqy' })
+    expect(link).toHaveAttribute('href', 'https://booqy.se')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link).toHaveAttribute('translate', 'no')
   })
 
   it("shows the dishes' photos from Booqy on the menu, and nothing for a dish without one", async () => {
@@ -455,6 +462,42 @@ describe('App on SiteProvider', () => {
     expect(photos).toHaveLength(1)
     expect(photos[0]).toHaveAttribute('src', 'https://cdn.test/menu-images/burrata.jpg')
     expect(photos[0].style.getPropertyValue('--dish-photo-position')).toBe('30% 70%')
+  })
+
+  it.each([
+    ['/meny', 'Burrata', 'Innehåller: Mjölk, Gluten'],
+    ['/dagens-lunch', 'Dagens fisk', 'Innehåller: Fisk, Soja'],
+    ['/kolgrill', 'Kebabspett', 'Innehåller: Selleri'],
+  ])("shows a dish's allergens from Booqy under it on %s, and nothing under a dish without any", async (path, dish, expected) => {
+    window.history.replaceState(null, '', '/?restaurang=testkrogen')
+    const menu = {
+      items: [
+        { menuItemId: 'a', name: 'Burrata', description: 'Färsk ost.', price: 135, category: 'starters', imageKey: null, allergens: ['milk', 'gluten'] },
+        { menuItemId: 'b', name: 'Toast Skagen', description: 'Räkor.', price: 145, category: 'starters', imageKey: null, allergens: [] },
+        { menuItemId: 'c', name: 'Dagens fisk', description: 'Torsk.', price: 135, category: 'lunch', imageKey: null, allergens: ['fish', 'soy'] },
+        { menuItemId: 'd', name: 'Dagens vegetariska', description: 'Halloumi.', price: 125, category: 'lunch', imageKey: null },
+        { menuItemId: 'e', name: 'Kebabspett', description: 'Lamm.', price: 195, category: 'grill', imageKey: null, allergens: ['celery'] },
+        { menuItemId: 'f', name: 'Kebab natur', description: 'Kyckling.', price: 185, category: 'grill', imageKey: null, allergens: [] },
+      ],
+      categories: [
+        { categoryId: 'starters', name: 'Förrätter' },
+        { categoryId: 'lunch', name: 'Dagens lunch' },
+        { categoryId: 'grill', name: 'Kolgrill' },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.includes('/site-config')) return json(siteConfig())
+      if (url.includes('/menu')) return json(menu)
+      return json({ items: [] })
+    }))
+    // Bakgrunden på Dagens lunch frågar om reducerad rörelse; jsdom har ingen matchMedia
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }))
+
+    const { container } = renderSite(path)
+
+    expect(await screen.findByText(dish)).toBeInTheDocument()
+    const lines = [...container.querySelectorAll('.menu-allergens')].map((p) => p.textContent)
+    expect(lines).toEqual([expected])
   })
 
   it('an unknown or suspended restaurant shows a neutral page, nothing else', async () => {

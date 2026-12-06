@@ -33,7 +33,7 @@ function card(parent: HTMLElement, { open = true }: { open?: boolean } = {}) {
   aside.className = `offer-card${open ? ' offer-card--open' : ''}`
   aside.setAttribute('role', 'region')
   aside.innerHTML = open
-    ? `<div class="offer-ticket"><div class="offer-body"><button class="offer-close" type="button">X</button><form><input id="email" /></form></div></div>`
+    ? `<div class="offer-ticket"><div class="offer-stub"><span class="offer-stub-percent">10<small>%</small></span></div><div class="offer-body"><button class="offer-close" type="button">X</button><form><input id="email" /></form></div></div>`
     : `<div class="offer-peek"><button class="offer-peek-open" type="button">10 %</button><button class="offer-close offer-close--peek" type="button">X</button></div>`
   parent.appendChild(aside)
   return aside
@@ -78,21 +78,21 @@ describe('installOfferModal', () => {
     expect(html.style.overflow).toBe('hidden')
   })
 
-  it('presses the close button of the kit when the background is pressed, and not when the ticket is', async () => {
+  it('treats a press on the background as a press on the close button, and a press on the ticket as nothing', async () => {
     const content = page()
     stop = installOfferModal()
     const aside = card(content)
     await tick()
-    const close = aside.querySelector<HTMLButtonElement>('.offer-close')!
-    const onClose = vi.fn()
-    close.addEventListener('click', onClose)
 
     aside.querySelector<HTMLElement>('.offer-body')!.click()
     aside.querySelector<HTMLInputElement>('#email')!.click()
-    expect(onClose).not.toHaveBeenCalled()
+    await tick()
+    expect(aside).not.toHaveAttribute('data-offer-collapsed')
+    expect(aside).toHaveAttribute('role', 'dialog')
 
     aside.click() // bakgrunden är kortet självt
-    expect(onClose).toHaveBeenCalledTimes(1)
+    await tick()
+    expect(aside).toHaveAttribute('data-offer-collapsed') // som kryssknappen: hopfälld till cirkeln
   })
 
   it('opens the collapsed tab (the phone) once, so the offer is the same box on every screen', async () => {
@@ -242,6 +242,306 @@ describe('installOfferModal', () => {
       expect(next).not.toHaveAttribute('data-offer-hold')
       expect(next).toHaveAttribute('role', 'dialog')
       window.history.replaceState(null, '', '/')
+    })
+  })
+
+  describe('when the guest closes the box without taking the code', () => {
+    const bubbleOf = (aside: Element) => aside.querySelector<HTMLButtonElement>(':scope > .offer-bubble')
+
+    it('folds it into a circle with the percent instead of letting the kit close it, and lets go of the page', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      const kitClose = vi.fn()
+      aside.querySelector('.offer-close')!.addEventListener('click', kitClose)
+
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+
+      expect(kitClose).not.toHaveBeenCalled() // kitet får inte veta, annars minns det "stängd" och visar inget mer
+      expect(aside).toHaveAttribute('data-offer-collapsed')
+      expect(aside).toHaveAttribute('role', 'region')
+      expect(aside).not.toHaveAttribute('data-offer-modal')
+      expect(document.querySelectorAll('[inert]')).toHaveLength(0)
+      expect(html.style.overflow).toBe('')
+      const bubble = bubbleOf(aside)!
+      expect(bubble).not.toBeNull()
+      expect(bubble.textContent).toBe('10 %')
+      expect(bubble.querySelector('span')).toHaveAttribute('translate', 'no')
+      expect(bubble).toHaveAttribute('aria-label', 'Öppna erbjudandet: 10 % rabatt')
+      expect(bubble.type).toBe('button')
+    })
+
+    it('folds it when the background is pressed, and when Escape is pressed in the box (the kit does not see the key)', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      const kitClose = vi.fn()
+      aside.querySelector('.offer-close')!.addEventListener('click', kitClose)
+      const kitKey = vi.fn()
+      window.addEventListener('keydown', kitKey) // kitets egen Escape-lyssnare (bubbelfasen på window)
+
+      aside.click() // bakgrunden
+      await tick()
+      expect(aside).toHaveAttribute('data-offer-collapsed')
+      expect(kitClose).not.toHaveBeenCalled()
+
+      bubbleOf(aside)!.click() // öppna igen
+      await tick()
+      expect(document.activeElement).toBe(aside)
+      aside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await tick()
+      expect(kitKey).not.toHaveBeenCalled()
+      expect(aside).toHaveAttribute('data-offer-collapsed')
+      window.removeEventListener('keydown', kitKey)
+    })
+
+    it('does not fold on Escape when the focus is outside the box (a pop-up opened from it, for example)', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      const outside = document.createElement('button')
+      document.body.appendChild(outside)
+      outside.focus()
+      const kitKey = vi.fn()
+      window.addEventListener('keydown', kitKey)
+      outside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      expect(kitKey).toHaveBeenCalledTimes(1)
+      expect(aside).not.toHaveAttribute('data-offer-collapsed')
+      window.removeEventListener('keydown', kitKey)
+    })
+
+    it('opens the box again when the circle is pressed: a dialog, the rest inert, the page locked, focus in the box, no circle', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+
+      bubbleOf(aside)!.click()
+      await tick()
+
+      expect(aside).not.toHaveAttribute('data-offer-collapsed')
+      expect(aside).toHaveAttribute('role', 'dialog')
+      expect(aside).toHaveAttribute('data-offer-modal')
+      expect(document.activeElement).toBe(aside)
+      expect(document.getElementById('main')).toHaveAttribute('inert')
+      expect(html.style.overflow).toBe('hidden')
+      expect(bubbleOf(aside)).toBeNull()
+    })
+
+    it('puts the focus back where the guest was, and on the circle when the guest was nowhere', async () => {
+      const content = page()
+      const booking = document.getElementById('booking') as HTMLButtonElement
+      booking.focus()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+      expect(document.activeElement).toBe(booking)
+
+      // andra varvet: gästen tryckte på cirkeln (fokus ligger på den), rutan öppnas och stängs igen: till den nya cirkeln
+      bubbleOf(aside)!.focus()
+      bubbleOf(aside)!.click()
+      await tick()
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+      expect(document.activeElement).toBe(bubbleOf(aside))
+    })
+
+    it('does not fold once the code is taken: the kit closes the card as before and remembers that the code is taken', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      const kitClose = vi.fn()
+      aside.querySelector('.offer-close')!.addEventListener('click', kitClose)
+      aside.classList.add('offer-card--done') // "Koden är på väg!"
+      await tick()
+
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      expect(kitClose).toHaveBeenCalledTimes(1)
+      expect(aside).not.toHaveAttribute('data-offer-collapsed')
+      expect(bubbleOf(aside)).toBeNull()
+
+      const kitKey = vi.fn()
+      window.addEventListener('keydown', kitKey)
+      aside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      expect(kitKey).toHaveBeenCalledTimes(1) // Escape går också till kitet
+      window.removeEventListener('keydown', kitKey)
+    })
+
+    it('keeps the card folded when the kit draws it again (another page and back), so the box does not open by itself', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const first = card(content)
+      await tick()
+      first.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+
+      first.remove() // gästen gick till en sida utan erbjudande
+      await tick()
+      const next = card(content) // och kom tillbaka: kitet ritar kortet öppet igen (gästen hade rört formuläret)
+      await tick()
+
+      expect(next).toHaveAttribute('data-offer-collapsed')
+      expect(next).toHaveAttribute('role', 'region')
+      expect(bubbleOf(next)).not.toBeNull()
+      expect(document.querySelectorAll('[inert]')).toHaveLength(0)
+      expect(html.style.overflow).toBe('')
+    })
+
+    it("opens the box when the kit's own tab is pressed: it is not folded again", async () => {
+      const content = page()
+      stop = installOfferModal()
+      const first = card(content)
+      await tick()
+      first.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+
+      // gästen bytte sida utan att ha rört formuläret: kitet gör kortet till sin flik
+      first.remove()
+      const tab = document.createElement('button')
+      tab.className = 'offer-tab'
+      tab.type = 'button'
+      content.appendChild(tab)
+      await tick()
+      tab.addEventListener('click', () => {
+        // kitet byter fliken mot ett öppet kort
+        tab.remove()
+        card(content)
+      })
+      tab.click()
+      await tick()
+
+      const next = document.querySelector<HTMLElement>('aside.offer-card')!
+      expect(next).not.toHaveAttribute('data-offer-collapsed')
+      expect(next).toHaveAttribute('role', 'dialog')
+      expect(bubbleOf(next)).toBeNull()
+    })
+
+    it('hides the circle together with the card while the guest is in the middle of the booking', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+
+      document.getElementById('booking')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      await tick()
+      aside.classList.add('x') // kitet rör kortet: bryggan synkar
+      await tick()
+      expect(aside).toHaveAttribute('data-offer-hold') // display: none i CSS: cirkeln ligger i kortet
+      expect(aside).toHaveAttribute('data-offer-collapsed')
+    })
+
+    describe('Veckans erbjudande in the corner', () => {
+      function weekly(content: HTMLElement, left: number) {
+        const el = document.createElement('aside')
+        el.className = 'weekly-offer'
+        el.style.bottom = '12px'
+        Object.defineProperty(el, 'offsetHeight', { value: 200 })
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left, top: 0, right: left + 300, bottom: 0, width: 300, height: 200, x: left, y: 0, toJSON: () => ({}) })
+        content.appendChild(el)
+        return el
+      }
+
+      it('lifts the circle above a sheet that covers the left corner (a phone) and drops it when the sheet goes', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        const sheet = weekly(content, 12)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('212px') // arkets höjd och dess avstånd till kanten
+
+        sheet.remove()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+
+      it('lifts the circle above the cookie box too, which is a sheet along the bottom on a phone, and drops it when the guest has answered', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        const box = document.createElement('section')
+        box.className = 'cookie-banner'
+        box.style.bottom = '13px'
+        Object.defineProperty(box, 'offsetHeight', { value: 220 })
+        vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ left: 13, top: 0, right: 377, bottom: 0, width: 364, height: 220, x: 13, y: 0, toJSON: () => ({}) })
+        content.appendChild(box)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('233px')
+
+        box.remove()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+
+      it('leaves the circle where the cookie box is centred (a desktop)', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        const box = document.createElement('section')
+        box.className = 'cookie-banner'
+        box.style.bottom = '26px'
+        Object.defineProperty(box, 'offsetHeight', { value: 158 })
+        vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ left: 356, top: 0, right: 1070, bottom: 0, width: 714, height: 158, x: 356, y: 0, toJSON: () => ({}) })
+        content.appendChild(box)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+
+      it('leaves the circle where it is when the pop-up is in the right corner (a desktop)', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        weekly(content, 1100)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+    })
+
+    it('stops cleanly: no circle, no fold mark, no lift left behind', async () => {
+      const content = page()
+      stop = installOfferModal()
+      const aside = card(content)
+      await tick()
+      {
+        const el = document.createElement('aside')
+        el.className = 'weekly-offer'
+        el.style.bottom = '12px'
+        Object.defineProperty(el, 'offsetHeight', { value: 200 })
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: 12, top: 0, right: 312, bottom: 0, width: 300, height: 200, x: 12, y: 0, toJSON: () => ({}) })
+        content.appendChild(el)
+      }
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      await tick()
+      expect(bubbleOf(aside)).not.toBeNull()
+
+      stop()
+      stop = null
+      expect(bubbleOf(aside)).toBeNull()
+      expect(aside).not.toHaveAttribute('data-offer-collapsed')
+      expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      // och kitets stängning är inte längre hindrad
+      const kitClose = vi.fn()
+      aside.querySelector('.offer-close')!.addEventListener('click', kitClose)
+      aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+      expect(kitClose).toHaveBeenCalledTimes(1)
     })
   })
 })

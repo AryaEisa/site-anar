@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { priceText, useBooqyMenu } from '../data/booqyMenu';
+import { useCookieChoice } from '../lib/cookieChoice';
 import { useLanguage } from '../i18n/LanguageContext';
+import DishAllergens from './DishAllergens';
 import DishPhoto from './DishPhoto';
 import { dismissWeeklyOffer, isWeeklyOfferDismissed } from './weeklyOfferState';
 
@@ -33,10 +35,14 @@ export default function WeeklyOfferPopup() {
     setOpen(false);
   }, []);
 
+  // Rutan väntar på gästens svar i cookie-rutan (CookieBanner.jsx), som ligger på samma ställe längst ned, och visas först
+  // en stund efter svaret.
+  const answered = useCookieChoice() !== null;
   useEffect(() => {
+    if (!answered) return undefined;
     const timer = window.setTimeout(() => setReady(true), SHOW_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [answered]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -94,6 +100,7 @@ export default function WeeklyOfferPopup() {
                   {price && <span className="weekly-offer-price">{price}</span>}
                 </h3>
                 {item.description && <p className="weekly-offer-desc">{item.description}</p>}
+                <DishAllergens item={item} />
               </div>
             </li>
           );

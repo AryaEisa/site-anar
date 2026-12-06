@@ -10,7 +10,6 @@ import DrinkMenyPage from './anar/pages/DrinkMenyPage'
 import DagensLunchPage from './anar/pages/DagensLunchPage'
 import KolgrillPage from './anar/pages/KolgrillPage'
 import HistoriaPage from './anar/pages/HistoriaPage'
-import ParkeringPage from './anar/pages/ParkeringPage'
 import KontaktPage from './anar/pages/KontaktPage'
 import BestallHemPage from './anar/pages/BestallHemPage'
 import CateringPage from './anar/pages/CateringPage'
@@ -22,6 +21,8 @@ const ManageBooking = lazy(sitePages.manageBooking)
 const OrderFlow = lazy(sitePages.order)
 const Kassan = lazy(sitePages.kassan)
 const OrderStatus = lazy(sitePages.orderStatus)
+// Parkering har en egen karta (Leaflet, ca 250 kB packat) som ingen annan sida behöver: den hämtas först när sidan öppnas.
+const ParkeringPage = lazy(() => import('./anar/pages/ParkeringPage'))
 // Anars cateringformulär (kryssa i vad du vill ha); gästens sida efteråt är kitets.
 const CateringFlow = lazy(() => import('./anar/catering/CateringBuilder'))
 const CateringRequest = lazy(sitePages.cateringRequest)

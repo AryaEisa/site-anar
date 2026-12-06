@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useKeepTerms } from '@bookingsystemadvancedorg/site-kit';
-import foundersImg from '../images/aboutus/MustafaAndShima.png';
+import foundersImg from '../images/aboutus/MustafaAndShima.webp';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const CORREN_ARTICLE =

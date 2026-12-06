@@ -6,6 +6,7 @@ import { SiteProvider, configureSiteKit } from '@bookingsystemadvancedorg/site-k
 import { json, siteConfig } from '@bookingsystemadvancedorg/site-kit/testing'
 import App from '../../App'
 import { resetWeeklyOffer } from './weeklyOfferState'
+import { clearCookieChoice, saveCookieChoice } from '../lib/cookieChoice'
 
 const offerMenu = {
   categories: [
@@ -42,10 +43,17 @@ function renderSite(path = '/') {
 
 const OFFER = { name: 'veckans erbjudande' }
 
-beforeEach(() => resetWeeklyOffer())
+beforeEach(() => {
+  resetWeeklyOffer()
+  // Rutan väntar på svaret i cookie-rutan: de flesta testerna börjar med en gäst som redan svarat.
+  window.localStorage.clear()
+  saveCookieChoice('declined')
+})
 afterEach(() => {
   configureSiteKit({ apiBaseUrl: 'https://api.test', menuImageBaseUrl: undefined })
   vi.unstubAllGlobals()
+  window.localStorage.clear()
+  clearCookieChoice()
 })
 
 describe('Veckans erbjudande på startsidan', () => {
@@ -85,6 +93,20 @@ describe('Veckans erbjudande på startsidan', () => {
     expect(booking).not.toBeNull()
     fireEvent.pointerDown(booking as Element)
     await waitFor(() => expect(screen.queryByRole('complementary', OFFER)).not.toBeInTheDocument())
+  })
+
+  it('waits for the answer in the cookie box, so the two never lie on top of each other, and shows up after it', async () => {
+    stubSite(offerMenu)
+    clearCookieChoice()
+    const user = userEvent.setup()
+    renderSite('/')
+    await screen.findByRole('region', { name: 'Cookies' })
+    await new Promise((r) => setTimeout(r, 1800))
+    expect(screen.queryByRole('complementary', OFFER)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Godkänn' }))
+    expect(screen.queryByRole('region', { name: 'Cookies' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('complementary', OFFER, { timeout: 4000 })).toBeInTheDocument()
   })
 
   it('shows nothing when the menu has no such category', async () => {
