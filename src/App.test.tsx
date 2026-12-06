@@ -431,6 +431,12 @@ describe('App on SiteProvider', () => {
     expect(panel.lastElementChild).toHaveTextContent('Drivs av')
     expect(within(panel).getByTitle('Booqy')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).not.toHaveTextContent('Drivs av')
+    // Märket är en länk till booqy.se i en ny flik (gästen kan ha en bokning på gång i panelen), utan referrer och opener.
+    const link = within(panel).getByRole('link', { name: 'Booqy' })
+    expect(link).toHaveAttribute('href', 'https://booqy.se')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link).toHaveAttribute('translate', 'no')
   })
 
   it("shows the dishes' photos from Booqy on the menu, and nothing for a dish without one", async () => {

@@ -125,6 +125,23 @@
   margin-inline-start: 0.2em;
 }
 
+/* Märket är en länk till booqy.se: samma dämpade färg som texten, ljusare när den pekas på eller har fokus. Länken är en
+   vanlig inline-länk i stycket (inte en egen ruta), så raden ändrar inte höjd. */
+.kit-panel-booqy-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kit-panel-booqy-link:hover {
+  color: #f5e6d8;
+}
+
+.kit-panel-booqy-link:focus-visible {
+  outline: 2px solid #f5e6d8;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
 /* Kitets rullistor (portal i body): Anars mörka glas och guld */
 .combo-pop {
   background: rgba(18, 11, 9, 0.96);
