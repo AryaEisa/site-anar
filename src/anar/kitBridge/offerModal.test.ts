@@ -467,6 +467,42 @@ describe('installOfferModal', () => {
         expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
       })
 
+      it('lifts the circle above the cookie box too, which is a sheet along the bottom on a phone, and drops it when the guest has answered', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        const box = document.createElement('section')
+        box.className = 'cookie-banner'
+        box.style.bottom = '13px'
+        Object.defineProperty(box, 'offsetHeight', { value: 220 })
+        vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ left: 13, top: 0, right: 377, bottom: 0, width: 364, height: 220, x: 13, y: 0, toJSON: () => ({}) })
+        content.appendChild(box)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('233px')
+
+        box.remove()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+
+      it('leaves the circle where the cookie box is centred (a desktop)', async () => {
+        const content = page()
+        stop = installOfferModal()
+        const aside = card(content)
+        await tick()
+        const box = document.createElement('section')
+        box.className = 'cookie-banner'
+        box.style.bottom = '26px'
+        Object.defineProperty(box, 'offsetHeight', { value: 158 })
+        vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ left: 356, top: 0, right: 1070, bottom: 0, width: 714, height: 158, x: 356, y: 0, toJSON: () => ({}) })
+        content.appendChild(box)
+        aside.querySelector<HTMLButtonElement>('.offer-close')!.click()
+        await tick()
+        expect(html.style.getPropertyValue('--offer-bubble-lift')).toBe('')
+      })
+
       it('leaves the circle where it is when the pop-up is in the right corner (a desktop)', async () => {
         const content = page()
         stop = installOfferModal()

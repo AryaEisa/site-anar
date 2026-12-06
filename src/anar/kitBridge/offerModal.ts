@@ -41,7 +41,7 @@ import { lockPageScroll } from '../lib/pageScrollLock'
  * (`.offer-tab`), som har samma utseende som cirkeln (welcome-offer.css); ett tryck på den öppnar rutan (flaggan nollas).
  * Har gästen tagit koden ("Koden är på väg!") stänger kryssknappen som förut, utan cirkel (kitet kommer ihåg att koden är tagen).
  * En ny omladdning av sidan visar rutan igen efter kitets fördröjning (kitet har inte fått veta att gästen stängde den).
- * Cirkeln ligger över Veckans erbjudande när det täcker hörnet (ett ark längst ned på telefon): `--offer-bubble-lift`.
+ * Cirkeln ligger över Veckans erbjudande eller cookie-rutan när de täcker hörnet (ett ark längst ned på telefon): `--offer-bubble-lift`.
  *
  * Temporärt, som de andra bryggorna: när kitet har ett eget val "ruta över skärmen" tas den här modulen och
  * welcome-offer.css bort. Kitet känns igen på klasserna `offer-card`, `offer-card--open`, `offer-card--done`, `offer-peek-open`,
@@ -56,6 +56,8 @@ const BUBBLE = 'offer-bubble'
 const LIFT = '--offer-bubble-lift'
 /** Börjar Veckans erbjudande närmare vänsterkanten än så täcker det cirkeln (56 px, 12 px från kanten, och luft). */
 const BUBBLE_ZONE = 80
+/** Det som kan ligga över cirkelns hörn: Veckans erbjudande och cookie-rutan (CookieBanner.jsx). */
+const COVERS = '.weekly-offer, .cookie-banner'
 /** Bokningsrutan (kitets flöde i Anars panel) och hållningsbannern: att gästen använt dem är att hen är mitt i bokningen. */
 const BOOKING = '.kit-panel, .hold-banner'
 
@@ -157,22 +159,24 @@ export function installOfferModal(): () => void {
   // kvar när kitet tar bort kortet och ritar det igen (en annan sida, tillbaka), så att rutan inte öppnas av sig själv igen.
   let folded = false
   let path = window.location.pathname
-  let weeklyWatch: ResizeObserver | null = null
+  let coverWatch: ResizeObserver | null = null
 
-  // Cirkeln (och kitets flik, som ser likadan ut) ligger över Veckans erbjudande när det täcker hörnet: ett ark längst ned på
-  // telefon. Måttet skrivs på <html>, eftersom fliken ligger utanför kortet.
+  // Cirkeln (och kitets flik, som ser likadan ut) ligger över det som täcker hörnet nere till vänster: Veckans erbjudande eller
+  // cookie-rutan, som på telefon är ett ark längst ned (på en bred skärm ligger de till höger respektive i mitten). Måttet skrivs
+  // på <html>, eftersom fliken ligger utanför kortet.
   const updateLift = () => {
     const root = document.documentElement
-    const weekly = document.querySelector('.offer-bubble, .offer-tab') ? document.querySelector<HTMLElement>('.weekly-offer') : null
     let lift = 0
-    if (weekly) {
-      weeklyWatch?.observe(weekly)
-      if (weekly.getBoundingClientRect().left < BUBBLE_ZONE) lift = weekly.offsetHeight + (parseFloat(getComputedStyle(weekly).bottom) || 0)
+    if (document.querySelector('.offer-bubble, .offer-tab')) {
+      for (const cover of document.querySelectorAll<HTMLElement>(COVERS)) {
+        coverWatch?.observe(cover)
+        if (cover.getBoundingClientRect().left < BUBBLE_ZONE) lift = Math.max(lift, cover.offsetHeight + (parseFloat(getComputedStyle(cover).bottom) || 0))
+      }
     }
     if (lift > 0) root.style.setProperty(LIFT, `${Math.round(lift)}px`)
     else root.style.removeProperty(LIFT)
   }
-  if (typeof ResizeObserver !== 'undefined') weeklyWatch = new ResizeObserver(updateLift)
+  if (typeof ResizeObserver !== 'undefined') coverWatch = new ResizeObserver(updateLift)
 
   const sync = () => {
     if (window.location.pathname !== path) {
@@ -285,7 +289,7 @@ export function installOfferModal(): () => void {
     window.removeEventListener('keydown', onKeyDown, true)
     window.removeEventListener('resize', updateLift)
     observer.disconnect()
-    weeklyWatch?.disconnect()
+    coverWatch?.disconnect()
     active?.close()
     active = null
     document.documentElement.style.removeProperty(LIFT)

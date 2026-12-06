@@ -329,8 +329,8 @@ aside.offer-card[data-offer-modal] .offer-field input {
    persiska: Veckans erbjudande ligger nere till höger, och sidan är aldrig speglad där.
    Färgerna är biljettens (röd med krämfärgad text 7,6:1) och en krämfärgad kant 2 px som skiljer cirkeln från den mörka sidan:
    knappar har ingen skugga (buttonCss.test.ts), så kanten gör jobbet. Cirkeln är 56 px (48 px på telefon), över 44 px.
-   `--offer-bubble-lift` skrivs av bryggan när Veckans erbjudande täcker hörnet (ett ark längst ned på telefon), så att cirkeln
-   ligger ovanför arket. z-index 40 som kitets flik: över Veckans erbjudande (36), under rutan (70) och telefonmenyn (46). */
+   `--offer-bubble-lift` skrivs av bryggan när Veckans erbjudande eller cookie-rutan täcker hörnet (ett ark längst ned på
+   telefon), så att cirkeln ligger ovanför arket. z-index 40 som kitets flik: över Veckans erbjudande (36), under rutan (70) och telefonmenyn (46). Cookie-rutan (42) ligger över cirkeln, som därför lyfts över den. */
 aside.offer-card[data-offer-collapsed] {
   position: fixed;
   inset: auto;
